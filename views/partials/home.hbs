@@ -1,0 +1,68 @@
+<div class="home-container">
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">Discover Amazing Experiences</h1>
+            <p class="hero-subtitle">Find the best events, activities, and attractions around you</p>
+            <div class="search-container">
+                <div class="search-bar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" placeholder="Search experiences..." class="search-input">
+                    <button class="search-btn">Search</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Popular Events Section -->
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">Popular Events</h2>
+            <a href="/events" class="view-all-link">View All</a>
+        </div>
+        <!-- Handlebars block commented out for JS dummy data -->
+        {{!--
+        <div class="cards-grid">
+            {{#each popularEvents}}
+            ...existing code...
+            {{/each}}
+        </div>
+        --}}
+        <div id="events-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- Popular Activities Section -->
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">Popular Activities</h2>
+            <a href="/activities" class="view-all-link">View All</a>
+        </div>
+        {{!--
+        <div class="cards-grid">
+            {{#each popularActivities}}
+            ...existing code...
+            {{/each}}
+        </div>
+        --}}
+        <div id="activities-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- Popular Attractions Section -->
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">Popular Attractions</h2>
+            <a href="/attractions" class="view-all-link">View All</a>
+        </div>
+        {{!--
+        <div class="cards-grid">
+            {{#each popularAttractions}}
+            ...existing code...
+            {{/each}}
+        </div>
+        --}}
+        <div id="attractions-grid" class="cards-grid"></div>
+    </section>
+</div>

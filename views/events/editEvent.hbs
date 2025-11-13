@@ -1,0 +1,522 @@
+{{!-- views/events/editEvent.hbs --}}
+<section class="section">
+    <div class="section-header">
+        <div class="breadcrumb">
+            <a href="/events">Events</a> / 
+            <a href="/events/{{event.id}}">{{event.title}}</a> / 
+            <span class="current">Edit Event</span>
+        </div>
+        <h2>Edit Event</h2>
+        <p class="section-description">Update event details and information</p>
+    </div>
+    
+    <div class="form-container">
+        <form class="activity-form" id="edit-event-form" enctype="multipart/form-data">
+            <input type="hidden" id="event-id" name="id" value="{{event.id}}">
+            
+            <!-- Basic Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Basic Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-title">Event Title *</label>
+                        <input type="text" id="event-title" name="title" class="form-control" 
+                               placeholder="e.g., Summer Music Festival" value="{{event.title}}" required>
+                        <small class="form-help">Enter a descriptive title for your event</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-category">Category *</label>
+                        <select id="event-category" name="categoryId" class="form-control" required>
+                            <option value="">Select a category</option>
+                            <option value="1" {{#if (eq event.categoryId 1)}}selected{{/if}}>Music</option>
+                            <option value="2" {{#if (eq event.categoryId 2)}}selected{{/if}}>Sports</option>
+                            <option value="3" {{#if (eq event.categoryId 3)}}selected{{/if}}>Arts & Culture</option>
+                            <option value="4" {{#if (eq event.categoryId 4)}}selected{{/if}}>Business & Networking</option>
+                            <option value="5" {{#if (eq event.categoryId 5)}}selected{{/if}}>Food & Drink</option>
+                            <option value="6" {{#if (eq event.categoryId 6)}}selected{{/if}}>Technology</option>
+                            <option value="7" {{#if (eq event.categoryId 7)}}selected{{/if}}>Community</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-description">Description *</label>
+                    <textarea id="event-description" name="description" class="form-control" 
+                              rows="5" placeholder="Provide a detailed description of the event..." required>{{event.description}}</textarea>
+                    <small class="form-help">Describe what attendees will experience at this event</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-theme">Theme</label>
+                        <input type="text" id="event-theme" name="theme" class="form-control" 
+                               placeholder="e.g., Music, Festival, Conference" value="{{event.theme}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-age-restriction">Age Restriction</label>
+                        <input type="text" id="event-age-restriction" name="ageRestriction" 
+                               class="form-control" value="{{event.ageRestriction}}" placeholder="e.g., All ages welcome">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-dress-code">Dress Code</label>
+                        <input type="text" id="event-dress-code" name="dressCode" class="form-control" 
+                               placeholder="e.g., Casual, Business Casual, Formal" value="{{event.dressCode}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-organizer">Organizer Name *</label>
+                        <input type="text" id="event-organizer" name="organizer" class="form-control" 
+                               placeholder="e.g., Music Events Namibia" value="{{event.organizer}}" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Location Details</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-location">Location Name *</label>
+                        <input type="text" id="event-location" name="locationName" class="form-control" 
+                               placeholder="e.g., Central Park" value="{{event.location.locationName}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-address">Address *</label>
+                        <input type="text" id="event-address" name="address" class="form-control" 
+                               placeholder="e.g., Park Road 123" value="{{event.location.address}}" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-city">City *</label>
+                        <input type="text" id="event-city" name="city" class="form-control" 
+                               placeholder="e.g., Windhoek" value="{{event.location.city}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-state">State/Province</label>
+                        <input type="text" id="event-state" name="stateProvince" class="form-control" 
+                               placeholder="e.g., Khomas" value="{{event.location.stateProvince}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-country">Country *</label>
+                        <input type="text" id="event-country" name="country" class="form-control" 
+                               value="{{event.location.country}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-postal-code">Postal Code</label>
+                        <input type="text" id="event-postal-code" name="postalCode" class="form-control" 
+                               placeholder="e.g., 10001" value="{{event.location.postalCode}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-latitude">Latitude</label>
+                        <input type="number" id="event-latitude" name="latitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., -22.5594" value="{{event.location.latitude}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-longitude">Longitude</label>
+                        <input type="number" id="event-longitude" name="longitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., 17.0832" value="{{event.location.longitude}}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date & Time Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Date & Time</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-start-date">Start Date *</label>
+                        <input type="date" id="event-start-date" name="startingDate" class="form-control" 
+                               value="{{formatDate event.startingDate}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-end-date">End Date *</label>
+                        <input type="date" id="event-end-date" name="endingDate" class="form-control" 
+                               value="{{formatDate event.endingDate}}" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-start-time">Daily Start Time *</label>
+                        <input type="time" id="event-start-time" name="startTime" class="form-control" 
+                               value="{{event.startTime}}" required>
+                        <small class="form-help">Time the event opens each day</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-end-time">Daily End Time *</label>
+                        <input type="time" id="event-end-time" name="endTime" class="form-control" 
+                               value="{{event.endTime}}" required>
+                        <small class="form-help">Time the event closes each day</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ticket Pricing Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Ticket Pricing</h3>
+                <p class="section-help">Update or add different ticket types for your event</p>
+                
+                <div class="packages-section" id="tickets-section">
+                    {{#each event.tickets}}
+                    <div class="package-item" data-ticket-index="{{@index}}">
+                        <input type="hidden" name="tickets[{{@index}}][id]" value="{{this.id}}">
+                        <div class="package-header">
+                            <h4>Ticket Type #{{add @index 1}}</h4>
+                            <button type="button" class="btn-danger btn-sm remove-ticket" 
+                                    {{#if (eq (length ../event.tickets) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Ticket Type *</label>
+                                <input type="text" name="tickets[{{@index}}][ticketType]" class="form-control ticket-type" 
+                                       placeholder="e.g., 3-Day Pass, VIP Pass" value="{{this.ticketType}}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Price (NAD) *</label>
+                                <input type="number" name="tickets[{{@index}}][price]" class="form-control ticket-price" 
+                                       min="0" step="0.01" placeholder="e.g., 350.00" value="{{this.price}}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Age Group *</label>
+                                <select name="tickets[{{@index}}][ageGroup]" class="form-control ticket-age-group" required>
+                                    <option value="all" {{#if (eq this.ageGroup "all")}}selected{{/if}}>All Ages</option>
+                                    <option value="adults" {{#if (eq this.ageGroup "adults")}}selected{{/if}}>Adults Only</option>
+                                    <option value="children" {{#if (eq this.ageGroup "children")}}selected{{/if}}>Children Only</option>
+                                    <option value="seniors" {{#if (eq this.ageGroup "seniors")}}selected{{/if}}>Seniors Only</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select name="tickets[{{@index}}][isActive]" class="form-control">
+                                    <option value="true" {{#if this.isActive}}selected{{/if}}>Active</option>
+                                    <option value="false" {{#if (not this.isActive)}}selected{{/if}}>Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Ticket Description *</label>
+                            <textarea name="tickets[{{@index}}][description]" class="form-control ticket-description" 
+                                      rows="2" placeholder="e.g., Access to all stages and activities" required>{{this.description}}</textarea>
+                        </div>
+                    </div>
+                    {{/each}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-ticket-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Another Ticket Type
+                </button>
+            </div>
+
+            <!-- Event Agenda Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Agenda</h3>
+                <p class="section-help">Update or add schedule items and activities for your event</p>
+                
+                <div id="agenda-section">
+                    {{#each event.agenda}}
+                    <div class="agenda-item-form" data-agenda-index="{{@index}}">
+                        <input type="hidden" name="agenda[{{@index}}][id]" value="{{this.id}}">
+                        <div class="package-header">
+                            <h4>Agenda Item #{{add @index 1}}</h4>
+                            <button type="button" class="btn-danger btn-sm remove-agenda" 
+                                    {{#if (eq (length ../event.agenda) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Time *</label>
+                                <input type="time" name="agenda[{{@index}}][agendaTime]" class="form-control" 
+                                       value="{{this.agendaTime}}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Location *</label>
+                                <input type="text" name="agenda[{{@index}}][location]" class="form-control" 
+                                       placeholder="e.g., Main Stage, Food Court" value="{{this.location}}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Description *</label>
+                            <textarea name="agenda[{{@index}}][description]" class="form-control" rows="2" 
+                                      placeholder="e.g., Main Stage Opening Performance" required>{{this.description}}</textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Speaker/Performer (Optional)</label>
+                            <input type="text" name="agenda[{{@index}}][speaker]" class="form-control" 
+                                   placeholder="e.g., The Namibian Band" value="{{this.speaker}}">
+                        </div>
+                    </div>
+                    {{/each}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-agenda-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Agenda Item
+                </button>
+            </div>
+
+            <!-- Sponsors Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Sponsors</h3>
+                <p class="section-help">Update or add companies sponsoring your event</p>
+                
+                <div id="sponsors-section">
+                    {{#each event.sponsors}}
+                    <div class="service-item" data-sponsor-index="{{@index}}">
+                        <input type="hidden" name="sponsors[{{@index}}][id]" value="{{this.id}}">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Company Name</label>
+                                <input type="text" name="sponsors[{{@index}}][companyName]" class="form-control" 
+                                       placeholder="e.g., Namibia Breweries" value="{{this.companyName}}">
+                            </div>
+                            <div class="form-group">
+                                <label>Website</label>
+                                <input type="url" name="sponsors[{{@index}}][website]" class="form-control" 
+                                       placeholder="e.g., www.company.com" value="{{this.website}}">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-sponsor" 
+                                    {{#if (eq (length ../event.sponsors) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/each}}
+                    {{#unless event.sponsors}}
+                    <div class="service-item" data-sponsor-index="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Company Name</label>
+                                <input type="text" name="sponsors[0][companyName]" class="form-control" 
+                                       placeholder="e.g., Namibia Breweries">
+                            </div>
+                            <div class="form-group">
+                                <label>Website</label>
+                                <input type="url" name="sponsors[0][website]" class="form-control" 
+                                       placeholder="e.g., www.company.com">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-sponsor" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/unless}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-sponsor-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Sponsor
+                </button>
+            </div>
+
+            <!-- Images Upload Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Images</h3>
+                <p class="section-help">Manage existing images or upload new ones</p>
+                
+                <div class="image-upload-section">
+                    <div class="image-upload-area" id="image-upload-area">
+                        <div class="upload-placeholder">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <p>Drag & drop images here or click to browse</p>
+                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
+                        </div>
+                        <input type="file" id="event-images" name="images" class="file-input" 
+                               multiple accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="uploaded-images-preview" id="uploaded-images-preview">
+                        {{#each event.photos}}
+                        <div class="uploaded-image-item" data-photo-index="{{@index}}" data-file-type="existing">
+                            {{#if this.isPrimary}}
+                            <span class="primary-badge">Primary</span>
+                            {{/if}}
+                            <img src="{{this.photoUrl}}" alt="Existing Image" class="image-preview">
+                            <div class="image-info">
+                                <span class="image-name">Image {{add @index 1}}</span>
+                                <span class="image-date">{{formatDate this.uploadedAt}}</span>
+                            </div>
+                            <div class="image-actions">
+                                {{#unless this.isPrimary}}
+                                <button type="button" class="btn-secondary btn-sm set-primary" 
+                                        data-type="existing" data-index="{{@index}}">Set as Primary</button>
+                                {{/unless}}
+                                <button type="button" class="btn-danger btn-sm remove-image" 
+                                        data-type="existing" data-index="{{@index}}">Remove</button>
+                            </div>
+                        </div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services & Amenities Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Services & Amenities</h3>
+                <p class="section-help">Update or add services and amenities available at the event</p>
+                
+                <div id="services-section">
+                    {{#each event.servicesAmenities}}
+                    <div class="service-item" data-service-index="{{@index}}">
+                        <input type="hidden" name="services[{{@index}}][id]" value="{{this.id}}">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Service/Amenity Name</label>
+                                <input type="text" name="services[{{@index}}][name]" class="form-control" 
+                                       placeholder="e.g., Food Vendors, Parking" value="{{this.name}}">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="services[{{@index}}][description]" class="form-control" 
+                                       placeholder="e.g., Multiple food options available" value="{{this.description}}">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-service" 
+                                    {{#if (eq (length ../event.servicesAmenities) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/each}}
+                    {{#unless event.servicesAmenities}}
+                    <div class="service-item" data-service-index="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Service/Amenity Name</label>
+                                <input type="text" name="services[0][name]" class="form-control" 
+                                       placeholder="e.g., Food Vendors, Parking">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="services[0][description]" class="form-control" 
+                                       placeholder="e.g., Multiple food options available">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/unless}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Service/Amenity
+                </button>
+            </div>
+
+            <!-- Safety & Security Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Safety & Security</h3>
+                
+                <div class="form-group">
+                    <label for="event-health-security">Health & Safety Measures</label>
+                    <textarea id="event-health-security" name="healthSecurity" class="form-control" 
+                              rows="3" placeholder="e.g., First aid stations available. Security personnel on site 24/7.">{{event.healthSecurity}}</textarea>
+                    <small class="form-help">Describe safety measures and certifications</small>
+                </div>
+            </div>
+
+            <!-- Organizer Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Organizer Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-name">Company Name *</label>
+                        <input type="text" id="company-name" name="companyName" class="form-control" 
+                               placeholder="e.g., Music Events Namibia" value="{{event.company.companyName}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-website">Website</label>
+                        <input type="url" id="company-website" name="website" class="form-control" 
+                               placeholder="e.g., www.musicevents.com.na" value="{{event.company.website}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-email">Contact Email *</label>
+                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
+                               placeholder="e.g., info@musicevents.com.na" value="{{event.company.contactEmail}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-phone">Contact Phone *</label>
+                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
+                               placeholder="e.g., +264 61 987 6543" value="{{event.company.contactPhone}}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="company-description">Company Description</label>
+                    <textarea id="company-description" name="companyDescription" class="form-control" 
+                              rows="3" placeholder="Brief description of your company">{{event.company.description}}</textarea>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" id="submit-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    Update Event
+                </button>
+                <button type="button" class="btn-secondary" onclick="window.location.href='/events/{{event.id}}'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Cancel
+                </button>
+                <button type="button" class="btn-danger" id="delete-event-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Delete Event
+                </button>
+            </div>
+        </form>
+    </div>
+</section>

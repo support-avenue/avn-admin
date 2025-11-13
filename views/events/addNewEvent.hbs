@@ -1,0 +1,435 @@
+{{!-- views/events/addNewEvent.hbs --}}
+<section class="section">
+    <div class="section-header">
+        <div class="breadcrumb">
+            <a href="/events">Events</a> / 
+            <span class="current">Add New Event</span>
+        </div>
+        <h2>Add New Event</h2>
+        <p class="section-description">Create a new event listing with all necessary details</p>
+    </div>
+    
+    <div class="form-container">
+        <form class="activity-form" id="add-event-form" enctype="multipart/form-data">
+            
+            <!-- Basic Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Basic Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-title">Event Title *</label>
+                        <input type="text" id="event-title" name="title" class="form-control" 
+                               placeholder="e.g., Summer Music Festival" required>
+                        <small class="form-help">Enter a descriptive title for your event</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-category">Category *</label>
+                        <select id="event-category" name="categoryId" class="form-control" required>
+                            <option value="">Select a category</option>
+                            <option value="1">Music</option>
+                            <option value="2">Sports</option>
+                            <option value="3">Arts & Culture</option>
+                            <option value="4">Business & Networking</option>
+                            <option value="5">Food & Drink</option>
+                            <option value="6">Technology</option>
+                            <option value="7">Community</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-description">Description *</label>
+                    <textarea id="event-description" name="description" class="form-control" 
+                              rows="5" placeholder="Provide a detailed description of the event..." required></textarea>
+                    <small class="form-help">Describe what attendees will experience at this event</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-theme">Theme</label>
+                        <input type="text" id="event-theme" name="theme" class="form-control" 
+                               placeholder="e.g., Music, Festival, Conference">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-age-restriction">Age Restriction</label>
+                        <input type="text" id="event-age-restriction" name="ageRestriction" 
+                               class="form-control" value="All ages welcome">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-dress-code">Dress Code</label>
+                        <input type="text" id="event-dress-code" name="dressCode" class="form-control" 
+                               placeholder="e.g., Casual, Business Casual, Formal">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-organizer">Organizer Name *</label>
+                        <input type="text" id="event-organizer" name="organizer" class="form-control" 
+                               placeholder="e.g., Music Events Namibia" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Location Details</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-location">Location Name *</label>
+                        <input type="text" id="event-location" name="locationName" class="form-control" 
+                               placeholder="e.g., Central Park" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-address">Address *</label>
+                        <input type="text" id="event-address" name="address" class="form-control" 
+                               placeholder="e.g., Park Road 123" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-city">City *</label>
+                        <input type="text" id="event-city" name="city" class="form-control" 
+                               placeholder="e.g., Windhoek" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-state">State/Province</label>
+                        <input type="text" id="event-state" name="stateProvince" class="form-control" 
+                               placeholder="e.g., Khomas">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-country">Country *</label>
+                        <input type="text" id="event-country" name="country" class="form-control" 
+                               value="Namibia" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-postal-code">Postal Code</label>
+                        <input type="text" id="event-postal-code" name="postalCode" class="form-control" 
+                               placeholder="e.g., 10001">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-latitude">Latitude</label>
+                        <input type="number" id="event-latitude" name="latitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., -22.5594">
+                    </div>
+                    <div class="form-group">
+                        <label for="event-longitude">Longitude</label>
+                        <input type="number" id="event-longitude" name="longitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., 17.0832">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date & Time Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Date & Time</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-start-date">Start Date *</label>
+                        <input type="date" id="event-start-date" name="startingDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-end-date">End Date *</label>
+                        <input type="date" id="event-end-date" name="endingDate" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-start-time">Daily Start Time *</label>
+                        <input type="time" id="event-start-time" name="startTime" class="form-control" required>
+                        <small class="form-help">Time the event opens each day</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-end-time">Daily End Time *</label>
+                        <input type="time" id="event-end-time" name="endTime" class="form-control" required>
+                        <small class="form-help">Time the event closes each day</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ticket Pricing Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Ticket Pricing</h3>
+                <p class="section-help">Define different ticket types for your event</p>
+                
+                <div class="packages-section" id="tickets-section">
+                    <div class="package-item" data-ticket-index="0">
+                        <div class="package-header">
+                            <h4>Ticket Type #1</h4>
+                            <button type="button" class="btn-danger btn-sm remove-ticket" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Ticket Type *</label>
+                                <input type="text" name="tickets[0][ticketType]" class="form-control ticket-type" 
+                                       placeholder="e.g., 3-Day Pass, VIP Pass" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Price (NAD) *</label>
+                                <input type="number" name="tickets[0][price]" class="form-control ticket-price" 
+                                       min="0" step="0.01" placeholder="e.g., 350.00" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Age Group *</label>
+                                <select name="tickets[0][ageGroup]" class="form-control ticket-age-group" required>
+                                    <option value="all">All Ages</option>
+                                    <option value="adults">Adults Only</option>
+                                    <option value="children">Children Only</option>
+                                    <option value="seniors">Seniors Only</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select name="tickets[0][isActive]" class="form-control">
+                                    <option value="true">Active</option>
+                                    <option value="false">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Ticket Description *</label>
+                            <textarea name="tickets[0][description]" class="form-control ticket-description" 
+                                      rows="2" placeholder="e.g., Access to all stages and activities" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-ticket-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Another Ticket Type
+                </button>
+            </div>
+
+            <!-- Event Agenda Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Agenda</h3>
+                <p class="section-help">Add schedule items and activities for your event</p>
+                
+                <div id="agenda-section">
+                    <div class="agenda-item-form" data-agenda-index="0">
+                        <div class="package-header">
+                            <h4>Agenda Item #1</h4>
+                            <button type="button" class="btn-danger btn-sm remove-agenda" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Time *</label>
+                                <input type="time" name="agenda[0][agendaTime]" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Location *</label>
+                                <input type="text" name="agenda[0][location]" class="form-control" 
+                                       placeholder="e.g., Main Stage, Food Court" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Description *</label>
+                            <textarea name="agenda[0][description]" class="form-control" rows="2" 
+                                      placeholder="e.g., Main Stage Opening Performance" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Speaker/Performer (Optional)</label>
+                            <input type="text" name="agenda[0][speaker]" class="form-control" 
+                                   placeholder="e.g., The Namibian Band">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-agenda-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Agenda Item
+                </button>
+            </div>
+
+            <!-- Sponsors Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Sponsors (Optional)</h3>
+                <p class="section-help">Add companies sponsoring your event</p>
+                
+                <div id="sponsors-section">
+                    <div class="service-item" data-sponsor-index="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Company Name</label>
+                                <input type="text" name="sponsors[0][companyName]" class="form-control" 
+                                       placeholder="e.g., Namibia Breweries">
+                            </div>
+                            <div class="form-group">
+                                <label>Website</label>
+                                <input type="url" name="sponsors[0][website]" class="form-control" 
+                                       placeholder="e.g., www.company.com">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-sponsor" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-sponsor-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Sponsor
+                </button>
+            </div>
+
+            <!-- Images Upload Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Event Images *</h3>
+                <p class="section-help">Upload high-quality images of your event (at least 1 required)</p>
+                
+                <div class="image-upload-section">
+                    <div class="image-upload-area" id="image-upload-area">
+                        <div class="upload-placeholder">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <p>Drag & drop images here or click to browse</p>
+                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
+                        </div>
+                        <input type="file" id="event-images" name="images" class="file-input" 
+                               multiple accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="uploaded-images-preview" id="uploaded-images-preview">
+                        <!-- Uploaded images will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services & Amenities Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Services & Amenities</h3>
+                <p class="section-help">List services and amenities available at the event</p>
+                
+                <div id="services-section">
+                    <div class="service-item" data-service-index="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Service/Amenity Name</label>
+                                <input type="text" name="services[0][name]" class="form-control" 
+                                       placeholder="e.g., Food Vendors, Parking">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="services[0][description]" class="form-control" 
+                                       placeholder="e.g., Multiple food options available">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Service/Amenity
+                </button>
+            </div>
+
+            <!-- Safety & Security Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Safety & Security</h3>
+                
+                <div class="form-group">
+                    <label for="event-health-security">Health & Safety Measures</label>
+                    <textarea id="event-health-security" name="healthSecurity" class="form-control" 
+                              rows="3" placeholder="e.g., First aid stations available. Security personnel on site 24/7."></textarea>
+                    <small class="form-help">Describe safety measures and certifications</small>
+                </div>
+            </div>
+
+            <!-- Organizer Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Organizer Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-name">Company Name *</label>
+                        <input type="text" id="company-name" name="companyName" class="form-control" 
+                               placeholder="e.g., Music Events Namibia" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-website">Website</label>
+                        <input type="url" id="company-website" name="website" class="form-control" 
+                               placeholder="e.g., www.musicevents.com.na">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-email">Contact Email *</label>
+                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
+                               placeholder="e.g., info@musicevents.com.na" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-phone">Contact Phone *</label>
+                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
+                               placeholder="e.g., +264 61 987 6543" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="company-description">Company Description</label>
+                    <textarea id="company-description" name="companyDescription" class="form-control" 
+                              rows="3" placeholder="Brief description of your company"></textarea>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" id="submit-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    Create Event
+                </button>
+                <button type="button" class="btn-secondary" onclick="window.location.href='/events'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</section>

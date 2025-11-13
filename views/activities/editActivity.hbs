@@ -1,0 +1,476 @@
+{{!-- views/activities/editActivity.hbs --}}
+<section class="section">
+    <div class="section-header">
+        <div class="breadcrumb">
+            <a href="/activities">Activities</a> / 
+            <a href="/activities/{{activity.id}}">{{activity.title}}</a> / 
+            <span class="current">Edit Activity</span>
+        </div>
+        <h2>Edit Activity</h2>
+        <p class="section-description">Update activity details and information</p>
+    </div>
+    
+    <div class="form-container">
+        <form class="activity-form" id="edit-activity-form" enctype="multipart/form-data">
+            <input type="hidden" id="activity-id" name="id" value="{{activity.id}}">
+            
+            <!-- Basic Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Basic Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-title">Activity Title *</label>
+                        <input type="text" id="activity-title" name="title" class="form-control" 
+                               placeholder="e.g., Desert Safari Adventure" value="{{activity.title}}" required>
+                        <small class="form-help">Enter a descriptive title for your activity</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-category">Category *</label>
+                        <select id="activity-category" name="categoryId" class="form-control" required>
+                            <option value="">Select a category</option>
+                            <option value="1" {{#if (eq activity.categoryId 1)}}selected{{/if}}>Adventure</option>
+                            <option value="2" {{#if (eq activity.categoryId 2)}}selected{{/if}}>Water Sports</option>
+                            <option value="3" {{#if (eq activity.categoryId 3)}}selected{{/if}}>Cultural</option>
+                            <option value="4" {{#if (eq activity.categoryId 4)}}selected{{/if}}>Educational</option>
+                            <option value="5" {{#if (eq activity.categoryId 5)}}selected{{/if}}>Nature</option>
+                            <option value="6" {{#if (eq activity.categoryId 6)}}selected{{/if}}>Historical</option>
+                            <option value="7" {{#if (eq activity.categoryId 7)}}selected{{/if}}>Recreational</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="activity-description">Description *</label>
+                    <textarea id="activity-description" name="description" class="form-control" 
+                              rows="5" placeholder="Provide a detailed description of the activity..." required>{{activity.description}}</textarea>
+                    <small class="form-help">Describe what guests will experience during this activity</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-theme">Theme</label>
+                        <input type="text" id="activity-theme" name="theme" class="form-control" 
+                               placeholder="e.g., Adventure, Wildlife, Culture" value="{{activity.theme}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-age-restriction">Age Restriction</label>
+                        <input type="text" id="activity-age-restriction" name="ageRestriction" 
+                               class="form-control" value="{{activity.ageRestriction}}" placeholder="e.g., All ages, 12+, Adults only">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Location Details</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-location">Location Name *</label>
+                        <input type="text" id="activity-location" name="locationName" class="form-control" 
+                               placeholder="e.g., Swakopmund Desert" value="{{activity.location.locationName}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-address">Address *</label>
+                        <input type="text" id="activity-address" name="address" class="form-control" 
+                               placeholder="e.g., Desert Road 123" value="{{activity.location.address}}" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-city">City *</label>
+                        <input type="text" id="activity-city" name="city" class="form-control" 
+                               placeholder="e.g., Swakopmund" value="{{activity.location.city}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-state">State/Province</label>
+                        <input type="text" id="activity-state" name="stateProvince" class="form-control" 
+                               placeholder="e.g., Erongo" value="{{activity.location.stateProvince}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-country">Country *</label>
+                        <input type="text" id="activity-country" name="country" class="form-control" 
+                               value="{{activity.location.country}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-postal-code">Postal Code</label>
+                        <input type="text" id="activity-postal-code" name="postalCode" class="form-control" 
+                               placeholder="e.g., 13001" value="{{activity.location.postalCode}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-latitude">Latitude</label>
+                        <input type="number" id="activity-latitude" name="latitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., -22.6762" value="{{activity.location.latitude}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-longitude">Longitude</label>
+                        <input type="number" id="activity-longitude" name="longitude" class="form-control" 
+                               step="0.000001" placeholder="e.g., 14.5503" value="{{activity.location.longitude}}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Schedule & Timing</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-duration">Duration (minutes) *</label>
+                        <input type="number" id="activity-duration" name="durationMinutes" class="form-control" 
+                               min="1" placeholder="e.g., 240" value="{{activity.durationMinutes}}" required>
+                        <small class="form-help">Enter duration in minutes (e.g., 240 for 4 hours)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-capacity">Capacity *</label>
+                        <input type="number" id="activity-capacity" name="capacity" class="form-control" 
+                               min="1" value="{{activity.capacity}}" required>
+                        <small class="form-help">Maximum number of participants</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="activity-start-time">Start Time *</label>
+                        <input type="time" id="activity-start-time" name="startTime" class="form-control" 
+                               value="{{activity.startTime}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-end-time">End Time *</label>
+                        <input type="time" id="activity-end-time" name="endTime" class="form-control" 
+                               value="{{activity.endTime}}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Available Days</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="monday" 
+                                   {{#if (contains activity.availableDays "monday")}}checked{{/if}}>
+                            <span>Monday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="tuesday" 
+                                   {{#if (contains activity.availableDays "tuesday")}}checked{{/if}}>
+                            <span>Tuesday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="wednesday" 
+                                   {{#if (contains activity.availableDays "wednesday")}}checked{{/if}}>
+                            <span>Wednesday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="thursday" 
+                                   {{#if (contains activity.availableDays "thursday")}}checked{{/if}}>
+                            <span>Thursday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="friday" 
+                                   {{#if (contains activity.availableDays "friday")}}checked{{/if}}>
+                            <span>Friday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="saturday" 
+                                   {{#if (contains activity.availableDays "saturday")}}checked{{/if}}>
+                            <span>Saturday</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="availableDays[]" value="sunday" 
+                                   {{#if (contains activity.availableDays "sunday")}}checked{{/if}}>
+                            <span>Sunday</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing Packages Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Pricing & Packages</h3>
+                <p class="section-help">Update or add different pricing packages for your activity</p>
+                
+                <div class="packages-section" id="packages-section">
+                    {{#each activity.packages}}
+                    <div class="package-item" data-package-index="{{@index}}">
+                        <input type="hidden" name="packages[{{@index}}][id]" value="{{this.id}}">
+                        <div class="package-header">
+                            <h4>Package #{{add @index 1}}</h4>
+                            <button type="button" class="btn-danger btn-sm remove-package" 
+                                    {{#if (eq (length ../activity.packages) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Package Type *</label>
+                                <select name="packages[{{@index}}][packageType]" class="form-control package-type" required>
+                                    <option value="">Select package type</option>
+                                    <option value="Standard" {{#if (eq this.packageType "Standard")}}selected{{/if}}>Standard</option>
+                                    <option value="Premium" {{#if (eq this.packageType "Premium")}}selected{{/if}}>Premium</option>
+                                    <option value="VIP" {{#if (eq this.packageType "VIP")}}selected{{/if}}>VIP</option>
+                                    <option value="Group" {{#if (eq this.packageType "Group")}}selected{{/if}}>Group</option>
+                                    <option value="Family" {{#if (eq this.packageType "Family")}}selected{{/if}}>Family</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Price (NAD) *</label>
+                                <input type="number" name="packages[{{@index}}][price]" class="form-control package-price" 
+                                       min="0" step="0.01" placeholder="e.g., 1200.00" value="{{this.price}}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Age Group *</label>
+                                <select name="packages[{{@index}}][ageGroup]" class="form-control package-age-group" required>
+                                    <option value="all" {{#if (eq this.ageGroup "all")}}selected{{/if}}>All Ages</option>
+                                    <option value="adults" {{#if (eq this.ageGroup "adults")}}selected{{/if}}>Adults Only</option>
+                                    <option value="children" {{#if (eq this.ageGroup "children")}}selected{{/if}}>Children Only</option>
+                                    <option value="seniors" {{#if (eq this.ageGroup "seniors")}}selected{{/if}}>Seniors Only</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Duration (minutes)</label>
+                                <input type="number" name="packages[{{@index}}][durationMinutes]" class="form-control package-duration" 
+                                       min="1" placeholder="Leave empty to use default" value="{{this.durationMinutes}}">
+                                <small class="form-help">Optional: Override default duration</small>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Package Description *</label>
+                            <textarea name="packages[{{@index}}][description]" class="form-control package-description" 
+                                      rows="2" placeholder="e.g., Includes transportation, guide, and refreshments" required>{{this.description}}</textarea>
+                        </div>
+                    </div>
+                    {{/each}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-package-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Another Package
+                </button>
+            </div>
+
+            <!-- Images Upload Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Activity Images</h3>
+                <p class="section-help">Manage existing images or upload new ones</p>
+                
+                <div class="image-upload-section">
+                    <div class="image-upload-area" id="image-upload-area">
+                        <div class="upload-placeholder">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <p>Drag & drop images here or click to browse</p>
+                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
+                        </div>
+                        <input type="file" id="activity-images" name="images" class="file-input" 
+                               multiple accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="uploaded-images-preview" id="uploaded-images-preview">
+                        {{#each activity.photos}}
+                        <div class="uploaded-image-item" data-photo-id="{{this.id}}" data-file-type="existing">
+                            {{#if this.isPrimary}}
+                            <span class="primary-badge">Primary</span>
+                            {{/if}}
+                            <img src="{{this.photoUrl}}" alt="Existing Image" class="image-preview">
+                            <div class="image-info">
+                                <span class="image-name">Image {{add @index 1}}</span>
+                                <span class="image-date">{{formatDate this.uploadedAt}}</span>
+                            </div>
+                            <div class="image-actions">
+                                {{#unless this.isPrimary}}
+                                <button type="button" class="btn-secondary btn-sm set-primary" 
+                                        data-type="existing" data-index="{{@index}}">Set as Primary</button>
+                                {{/unless}}
+                                <button type="button" class="btn-danger btn-sm remove-image" 
+                                        data-type="existing" data-index="{{@index}}">Remove</button>
+                            </div>
+                        </div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guidelines Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Guidelines & Requirements</h3>
+                
+                <div class="form-group">
+                    <label for="activity-what-to-bring">What to Bring</label>
+                    <textarea id="activity-what-to-bring" name="whatToBring" class="form-control" 
+                              rows="3" placeholder="e.g., Sunscreen and hat, Comfortable walking shoes, Camera for photos (separate items with commas)">{{activity.whatToBring}}</textarea>
+                    <small class="form-help">List items guests should bring, separated by commas</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="activity-dress-code">Dress Code</label>
+                    <input type="text" id="activity-dress-code" name="dressCode" class="form-control" 
+                           placeholder="e.g., Comfortable outdoor clothing" value="{{activity.dressCode}}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="activity-rules">Activity Rules</label>
+                    <textarea id="activity-rules" name="rules" class="form-control" rows="4" 
+                              placeholder="Enter each rule on a new line">{{activity.rules}}</textarea>
+                    <small class="form-help">List important rules (one per line)</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="activity-instructions">Instructions</label>
+                    <textarea id="activity-instructions" name="instructions" class="form-control" rows="4" 
+                              placeholder="Enter each instruction on a new line">{{activity.instructions}}</textarea>
+                    <small class="form-help">Step-by-step instructions for guests (one per line)</small>
+                </div>
+            </div>
+
+            <!-- Safety & Security Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Safety & Security</h3>
+                
+                <div class="form-group">
+                    <label for="activity-health-security">Health & Safety Measures</label>
+                    <textarea id="activity-health-security" name="healthSecurity" class="form-control" 
+                              rows="3" placeholder="e.g., All guides are first aid certified. Safety briefing provided before departure.">{{activity.healthSecurity}}</textarea>
+                    <small class="form-help">Describe safety measures and certifications</small>
+                </div>
+            </div>
+
+            <!-- Services & Amenities Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Services & Amenities</h3>
+                <p class="section-help">Update or add services and amenities included with the activity</p>
+                
+                <div id="services-section">
+                    {{#each activity.servicesAmenities}}
+                    <div class="service-item" data-service-index="{{@index}}">
+                        <input type="hidden" name="services[{{@index}}][id]" value="{{this.id}}">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Service/Amenity Name</label>
+                                <input type="text" name="services[{{@index}}][name]" class="form-control" 
+                                       placeholder="e.g., Transportation" value="{{this.name}}">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="services[{{@index}}][description]" class="form-control" 
+                                       placeholder="e.g., 4x4 vehicles included" value="{{this.description}}">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-service" 
+                                    {{#if (eq (length ../activity.servicesAmenities) 1)}}style="display: none;"{{/if}}>
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/each}}
+                    {{#unless activity.servicesAmenities}}
+                    <div class="service-item" data-service-index="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Service/Amenity Name</label>
+                                <input type="text" name="services[0][name]" class="form-control" 
+                                       placeholder="e.g., Transportation">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="services[0][description]" class="form-control" 
+                                       placeholder="e.g., 4x4 vehicles included">
+                            </div>
+                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    {{/unless}}
+                </div>
+                
+                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Service/Amenity
+                </button>
+            </div>
+
+            <!-- Organizer Information Section -->
+            <div class="form-section">
+                <h3 class="form-section-title">Organizer Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-name">Company Name *</label>
+                        <input type="text" id="company-name" name="companyName" class="form-control" 
+                               placeholder="e.g., Desert Adventures" value="{{activity.company.companyName}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-website">Website</label>
+                        <input type="url" id="company-website" name="website" class="form-control" 
+                               placeholder="e.g., www.desertadventures.com" value="{{activity.company.website}}">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company-email">Contact Email *</label>
+                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
+                               placeholder="e.g., info@desertadventures.com" value="{{activity.company.contactEmail}}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-phone">Contact Phone *</label>
+                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
+                               placeholder="e.g., +264 61 123 4567" value="{{activity.company.contactPhone}}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="company-description">Company Description</label>
+                    <textarea id="company-description" name="companyDescription" class="form-control" 
+                              rows="3" placeholder="Brief description of your company">{{activity.company.description}}</textarea>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" id="submit-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    Update Activity
+                </button>
+                <button type="button" class="btn-secondary" onclick="window.location.href='/activities/{{activity.id}}'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Cancel
+                </button>
+                <button type="button" class="btn-danger" id="delete-activity-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Delete Activity
+                </button>
+            </div>
+        </form>
+    </div>
+</section>

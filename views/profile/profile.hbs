@@ -1,0 +1,188 @@
+<div class="profile-container">
+    <!-- Profile Header -->
+    <section class="profile-header">
+        <div class="header-content">
+            <h1 class="page-title">My Profile</h1>
+            <p class="page-subtitle">Manage your account and preferences</p>
+        </div>
+    </section>
+
+    <!-- Profile Navigation Tabs -->
+    <div class="profile-tabs">
+        <div class="tabs-container">
+            <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="bookings">My Bookings</button>
+            <button class="tab-btn" data-tab="wishlist">Wishlist</button>
+            <button class="tab-btn" data-tab="settings">Settings</button>
+            <button class="tab-btn" data-tab="edit-profile">Edit Profile</button>
+        </div>
+    </div>
+
+    <!-- Profile Content Sections -->
+    <div class="profile-content">
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="overview-tab">
+            <div class="profile-overview">
+                <div class="profile-card">
+                    <div class="profile-avatar-section">
+                        <div class="profile-avatar-large">
+                            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <h2 class="profile-name" id="profile-name">John Explorer</h2>
+                        <p class="profile-email" id="profile-email">john@example.com</p>
+                    </div>
+                    
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="bookings-count">12</div>
+                            <div class="stat-label">Bookings</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="wishlist-count">8</div>
+                            <div class="stat-label">Wishlist</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="reviews-count">5</div>
+                            <div class="stat-label">Reviews</div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-actions">
+                        <button class="btn-primary" id="edit-profile-btn">Edit Profile</button>
+                        <button class="btn-secondary" id="logout-btn">Logout</button>
+                    </div>
+                </div>
+                
+                <div class="recent-activity">
+                    <h3>Recent Activity</h3>
+                    <div class="activity-list" id="recent-activity">
+                        <!-- Recent activity will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bookings Tab -->
+        <div class="tab-content" id="bookings-tab">
+            <div class="bookings-section">
+                <h3>My Bookings</h3>
+                <div class="bookings-filters">
+                    <select class="filter-select" id="booking-status-filter">
+                        <option value="all">All Status</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="pending">Pending</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <div class="bookings-list" id="bookings-list">
+                    <!-- Bookings will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Wishlist Tab -->
+        <div class="tab-content" id="wishlist-tab">
+            <div class="wishlist-section">
+                <h3>My Wishlist</h3>
+                <div class="wishlist-list" id="wishlist-list">
+                    <!-- Wishlist items will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="tab-content" id="settings-tab">
+            <div class="settings-section">
+                <h3>Account Settings</h3>
+                <form class="settings-form" id="settings-form">
+                    <div class="form-group">
+                        <label for="notifications">Email Notifications</label>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="notifications" checked>
+                            <label for="notifications" class="switch-label"></label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="privacy">Privacy Level</label>
+                        <select class="form-control" id="privacy">
+                            <option value="public">Public</option>
+                            <option value="private">Private</option>
+                            <option value="friends">Friends Only</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="language">Language</label>
+                        <select class="form-control" id="language">
+                            <option value="en">English</option>
+                            <option value="af">Afrikaans</option>
+                            <option value="de">German</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="theme">Theme</label>
+                        <select class="form-control" id="theme">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">Save Settings</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Profile Tab -->
+        <div class="tab-content" id="edit-profile-tab">
+            <div class="edit-profile-section">
+                <h3>Edit Profile</h3>
+                <form class="edit-profile-form" id="edit-profile-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="first-name">First Name</label>
+                            <input type="text" class="form-control" id="first-name" value="John">
+                        </div>
+                        <div class="form-group">
+                            <label for="last-name">Last Name</label>
+                            <input type="text" class="form-control" id="last-name" value="Explorer">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" class="form-control" id="email" value="john@example.com" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bio">Bio</label>
+                        <textarea class="form-control" id="bio" rows="3">Adventure seeker and travel enthusiast exploring the world one experience at a time.</textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date-of-birth">Date of Birth</label>
+                            <input type="date" class="form-control" id="date-of-birth" value="1990-05-15">
+                        </div>
+                        <div class="form-group">
+                            <label for="nationality">Nationality</label>
+                            <input type="text" class="form-control" id="nationality" value="Namibian">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact-number">Contact Number</label>
+                        <input type="tel" class="form-control" id="contact-number" value="+264 81 123 4567">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,73 @@
+/* addNewEvent.css - Additional event-specific styles */
+/* Note: Most styles are inherited from addNewActivity.css */
+
+/* ========== AGENDA ITEM FORM ========== */
+.agenda-item-form {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+    transition: var(--transition);
+}
+
+.agenda-item-form:hover {
+    box-shadow: var(--shadow-sm);
+    border-color: var(--secondary-light);
+}
+
+.agenda-item-form .package-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+    padding-bottom: var(--spacing-md);
+    border-bottom: 2px solid var(--border-light);
+}
+
+.agenda-item-form .package-header h4 {
+    margin: 0;
+    color: var(--primary-color);
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+/* ========== SPONSOR ITEMS ========== */
+#sponsors-section .service-item {
+    background: var(--powder-blue);
+}
+
+/* ========== DATE INPUTS ========== */
+input[type="date"],
+input[type="time"] {
+    cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    color: var(--secondary-color);
+}
+
+/* ========== RESPONSIVE ADJUSTMENTS ========== */
+@media (max-width: 768px) {
+    .agenda-item-form {
+        padding: var(--spacing-md);
+    }
+}
+
+/* ========== ANIMATIONS ========== */
+.agenda-item-form {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,42 @@
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h1>Welcome Back</h1>
+            <p>Sign in to your account</p>
+        </div>
+        
+        <form class="auth-form" id="login-form">
+            <div class="form-group">
+                <label for="login-email">Email</label>
+                <input type="email" class="form-control" id="login-email" placeholder="Enter your email" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" class="form-control" id="login-password" placeholder="Enter your password" required>
+            </div>
+            
+            <div class="form-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="remember-me">
+                    <label for="remember-me">Remember me</label>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-primary btn-block">Sign In</button>
+        </form>
+        
+        <div class="auth-footer">
+            <a href="/forgot-password" class="auth-link">Forgot Password?</a>
+            <p>Don't have an account? <a href="/signup" class="auth-link">Sign Up</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('login-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    // Dummy login: always succeed
+    window.location.href = '/profile/view';
+});
+</script>

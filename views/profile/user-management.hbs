@@ -1,0 +1,246 @@
+{{!-- views/profile/user-management.hbs --}}
+<div class="user-management-container">
+    <!-- Page Header -->
+    <section class="page-header">
+        <div class="header-content">
+            <h1 class="page-title">User Management</h1>
+            <p class="page-subtitle">Manage all users and their permissions</p>
+        </div>
+    </section>
+
+    <!-- Search and Filter Section -->
+    <section class="search-filter-section">
+        <div class="search-container">
+            <div class="search-bar">
+                <input type="text" id="user-search" placeholder="Search users..." class="search-input">
+                <button class="search-btn">Search</button>
+            </div>
+        </div>
+
+        <div class="filters-section">
+            <div class="filter-group">
+                <label for="user-status-filter">Status</label>
+                <select class="filter-select" id="user-status-filter">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="pending">Pending</option>
+                    <option value="suspended">Suspended</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="user-role-filter">Role</label>
+                <select class="filter-select" id="user-role-filter">
+                    <option value="all">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="manager">Manager</option>
+                    <option value="user">User</option>
+                    <option value="organizer">Organizer</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <!-- User Management Grid -->
+    <section class="section">
+        <div class="section-header">
+            <h2 class="section-title">All Users</h2>
+            <div class="results-info" id="results-info">Showing all users</div>
+        </div>
+        
+        <div class="user-management-grid" id="user-management-grid">
+            <!-- Users will be populated by JavaScript -->
+        </div>
+        
+        <div class="load-more-container" id="load-more-container">
+            <button class="btn-primary" id="load-more-btn">Load More</button>
+        </div>
+    </section>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal" id="add-user-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New User</h3>
+            <button class="close-modal" id="close-add-user-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form class="user-form" id="add-user-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="add-first-name">First Name *</label>
+                        <input type="text" id="add-first-name" name="firstName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-last-name">Last Name *</label>
+                        <input type="text" id="add-last-name" name="lastName" class="form-control" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="add-email">Email *</label>
+                    <input type="email" id="add-email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="add-password">Password *</label>
+                    <input type="password" id="add-password" name="password" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="add-role">Role *</label>
+                    <select id="add-role" name="role" class="form-control" required>
+                        <option value="">Select a role</option>
+                        <option value="user">User</option>
+                        <option value="organizer">Organizer</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="add-status">Status</label>
+                    <select id="add-status" name="status" class="form-control">
+                        <option value="active">Active</option>
+                        <option value="pending">Pending</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="add-bio">Bio</label>
+                    <textarea id="add-bio" name="bio" class="form-control" rows="3" placeholder="User bio..."></textarea>
+                </div>
+                
+                <button type="submit" class="btn-primary">Add User</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal" id="edit-user-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit User</h3>
+            <button class="close-modal" id="close-edit-user-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form class="user-form" id="edit-user-form">
+                <input type="hidden" id="edit-user-id" name="id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-first-name">First Name *</label>
+                        <input type="text" id="edit-first-name" name="firstName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-last-name">Last Name *</label>
+                        <input type="text" id="edit-last-name" name="lastName" class="form-control" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit-email">Email *</label>
+                    <input type="email" id="edit-email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit-role">Role *</label>
+                    <select id="edit-role" name="role" class="form-control" required>
+                        <option value="user">User</option>
+                        <option value="organizer">Organizer</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit-status">Status</label>
+                    <select id="edit-status" name="status" class="form-control">
+                        <option value="active">Active</option>
+                        <option value="pending">Pending</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit-bio">Bio</label>
+                    <textarea id="edit-bio" name="bio" class="form-control" rows="3" placeholder="User bio..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit-password">New Password (optional)</label>
+                    <input type="password" id="edit-password" name="password" class="form-control" placeholder="Leave blank to keep current password">
+                </div>
+                
+                <button type="submit" class="btn-primary">Update User</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal" id="user-details-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>User Details</h3>
+            <button class="close-modal" id="close-user-details-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="user-details-content">
+                <div class="user-details-header">
+                    <div class="user-avatar-large">
+                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="user-details-info">
+                        <h3 class="user-full-name" id="user-full-name">John Doe</h3>
+                        <p class="user-email" id="user-email">john@example.com</p>
+                        <div class="user-status-role">
+                            <span class="user-status" id="user-status">Active</span>
+                            <span class="user-role" id="user-role">Admin</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="user-details-grid">
+                    <div class="detail-item">
+                        <label>First Name</label>
+                        <span id="detail-first-name">John</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Last Name</label>
+                        <span id="detail-last-name">Doe</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Role</label>
+                        <span id="detail-role">Admin</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Status</label>
+                        <span id="detail-status">Active</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Created At</label>
+                        <span id="detail-created-at">2023-01-15</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Last Login</label>
+                        <span id="detail-last-login">2023-12-10</span>
+                    </div>
+                    <div class="detail-item full-width">
+                        <label>Bio</label>
+                        <p id="detail-bio">Adventure seeker and travel enthusiast exploring the world one experience at a time.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

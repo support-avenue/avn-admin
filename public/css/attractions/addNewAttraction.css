@@ -1,0 +1,23 @@
+.info-box {
+    background: var(--powder-blue);
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--info-color);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-lg);
+    display: flex;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+}
+
+.info-box svg {
+    flex-shrink: 0;
+    color: var(--info-color);
+    margin-top: 2px;
+}
+
+.info-box p {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+}
