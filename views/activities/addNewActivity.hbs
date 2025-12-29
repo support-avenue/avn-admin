@@ -1,30 +1,52 @@
-{{!-- views/activities/addNewActivity.hbs --}}
-<section class="section">
-    <div class="section-header">
-        <div class="breadcrumb">
-            <a href="/activities">Activities</a> / 
-            <span class="current">Add New Activity</span>
-        </div>
-        <h2>Add New Activity</h2>
-        <p class="section-description">Create a new activity listing with all necessary details</p>
+<!-- Multi-step Activity Form -->
+<div class="container">
+    <!-- Progress Indicator -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
     </div>
-    
-    <div class="form-container">
-        <form class="activity-form" id="add-activity-form" enctype="multipart/form-data">
-            
-            <!-- Basic Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Basic Information</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="activity-title">Activity Title *</label>
-                        <input type="text" id="activity-title" name="title" class="form-control" 
-                               placeholder="e.g., Desert Safari Adventure" required>
-                        <small class="form-help">Enter a descriptive title for your activity</small>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="form-header">
+            <button type="button" class="back-btn" id="backBtn">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="header-content">
+                <h1>Create New Activity</h1>
+                <p class="header-subtitle">Share your amazing activity with the world</p>
+            </div>
+            <button type="button" class="save-draft-btn" id="saveDraftBtn">
+                <i class="fas fa-save"></i>
+                <span>Save Draft</span>
+            </button>
+        </header>
+
+        <!-- Multi-step Form -->
+        <form id="addActivityForm" enctype="multipart/form-data">
+
+            <!-- Step 1: Basic Information -->
+            <div class="form-step active" data-step="1">
+                <div class="step-header">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h2>Basic Information</h2>
+                        <p>Tell us about your activity</p>
                     </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Activity Title -->
+                    <div class="form-group full-width">
+                        <label for="activity-title" class="required">Activity Title</label>
+                        <input type="text" id="activity-title" name="title" class="form-control"
+                               placeholder="e.g., Desert Safari Adventure" required maxlength="255">
+                        <span class="char-count"><span id="titleCount">0</span>/255</span>
+                        <div class="error-message" id="titleError"></div>
+                    </div>
+
+                    <!-- Category -->
                     <div class="form-group">
-                        <label for="activity-category">Category *</label>
+                        <label for="activity-category" class="required">Category</label>
                         <select id="activity-category" name="categoryId" class="form-control" required>
                             <option value="">Select a category</option>
                             <option value="1">Adventure</option>
@@ -35,378 +57,713 @@
                             <option value="6">Historical</option>
                             <option value="7">Recreational</option>
                         </select>
+                        <div class="error-message" id="categoryError"></div>
                     </div>
-                </div>
 
-                <div class="form-group">
-                    <label for="activity-description">Description *</label>
-                    <textarea id="activity-description" name="description" class="form-control" 
-                              rows="5" placeholder="Provide a detailed description of the activity..." required></textarea>
-                    <small class="form-help">Describe what guests will experience during this activity</small>
-                </div>
+                    <!-- Status -->
+                    <div class="form-group">
+                        <label for="activity-status">Status</label>
+                        <select id="activity-status" name="status" class="form-control">
+                            <option value="draft">Draft</option>
+                            <option value="published">Published</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
 
-                <div class="form-row">
+                    <!-- Description -->
+                    <div class="form-group full-width">
+                        <label for="activity-description" class="required">Short Description</label>
+                        <textarea id="activity-description" name="description" class="form-control"
+                                  rows="3" placeholder="Brief overview of your activity (max 500 characters)"
+                                  required maxlength="500"></textarea>
+                        <span class="char-count"><span id="descCount">0</span>/500</span>
+                        <div class="error-message" id="descriptionError"></div>
+                    </div>
+
+                    <!-- Long Description -->
+                    <div class="form-group full-width">
+                        <label for="activity-long-description">Detailed Description</label>
+                        <textarea id="activity-long-description" name="longDescription" class="form-control"
+                                  rows="6" placeholder="Provide detailed information about your activity"></textarea>
+                        <small class="form-hint">Include what guests will experience, special attractions, and what attendees can expect</small>
+                    </div>
+
+                    <!-- Theme -->
                     <div class="form-group">
                         <label for="activity-theme">Theme</label>
-                        <input type="text" id="activity-theme" name="theme" class="form-control" 
-                               placeholder="e.g., Adventure, Wildlife, Culture">
+                        <input type="text" id="activity-theme" name="theme" class="form-control"
+                               placeholder="e.g., Adventure, Wildlife, Culture" maxlength="100">
                     </div>
+
+                    <!-- Age Restriction -->
                     <div class="form-group">
                         <label for="activity-age-restriction">Age Restriction</label>
-                        <input type="text" id="activity-age-restriction" name="ageRestriction" 
-                               class="form-control" value="All ages">
+                        <input type="text" id="activity-age-restriction" name="ageRestriction"
+                               class="form-control" value="All ages" maxlength="50">
                     </div>
+
+                    <!-- Featured Activity -->
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="activity-featured" name="featured" value="1">
+                            <span class="checkbox-custom"></span>
+                            <span>Featured Activity</span>
+                        </label>
+                        <small class="form-hint">Display prominently on homepage</small>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-primary" data-next="2">
+                        Next: Location & Meeting Point <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Location Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Location Details</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="activity-location">Location Name *</label>
-                        <input type="text" id="activity-location" name="locationName" class="form-control" 
-                               placeholder="e.g., Swakopmund Desert" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="activity-address">Address *</label>
-                        <input type="text" id="activity-address" name="address" class="form-control" 
-                               placeholder="e.g., Desert Road 123" required>
+            <!-- Step 2: Location & Meeting Point -->
+            <div class="form-step" data-step="2">
+                <div class="step-header">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h2>Location & Meeting Point</h2>
+                        <p>Where will your activity take place?</p>
                     </div>
                 </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="activity-city">City *</label>
-                        <input type="text" id="activity-city" name="city" class="form-control" 
-                               placeholder="e.g., Swakopmund" required>
+
+                <div class="form-grid">
+                    <!-- Location Information -->
+                    <div class="form-group full-width">
+                        <label for="activity-location" class="required">Location Name</label>
+                        <input type="text" id="activity-location" name="locationName" class="form-control"
+                               placeholder="e.g., Swakopmund Desert" required maxlength="255">
+                        <div class="error-message" id="locationError"></div>
                     </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-address" class="required">Address</label>
+                        <input type="text" id="activity-address" name="address" class="form-control"
+                               placeholder="e.g., Desert Road 123" required maxlength="500">
+                        <div class="error-message" id="addressError"></div>
+                    </div>
+
+                    <!-- City, State/Province, Country -->
+                    <div class="form-group">
+                        <label for="activity-city" class="required">City</label>
+                        <input type="text" id="activity-city" name="city" class="form-control"
+                               placeholder="e.g., Swakopmund" required maxlength="100">
+                        <div class="error-message" id="cityError"></div>
+                    </div>
+
                     <div class="form-group">
                         <label for="activity-state">State/Province</label>
-                        <input type="text" id="activity-state" name="stateProvince" class="form-control" 
-                               placeholder="e.g., Erongo">
+                        <input type="text" id="activity-state" name="stateProvince" class="form-control"
+                               placeholder="e.g., Erongo" maxlength="100">
                     </div>
-                </div>
 
-                <div class="form-row">
                     <div class="form-group">
-                        <label for="activity-country">Country *</label>
-                        <input type="text" id="activity-country" name="country" class="form-control" 
-                               value="Namibia" required>
+                        <label for="activity-country" class="required">Country</label>
+                        <input type="text" id="activity-country" name="country" class="form-control"
+                               value="Namibia" required maxlength="100">
                     </div>
+
+                    <!-- Postal Code -->
                     <div class="form-group">
                         <label for="activity-postal-code">Postal Code</label>
-                        <input type="text" id="activity-postal-code" name="postalCode" class="form-control" 
-                               placeholder="e.g., 13001">
+                        <input type="text" id="activity-postal-code" name="postalCode" class="form-control"
+                               placeholder="e.g., 13001" maxlength="20">
                     </div>
-                </div>
 
-                <div class="form-row">
+                    <!-- Coordinates -->
                     <div class="form-group">
                         <label for="activity-latitude">Latitude</label>
-                        <input type="number" id="activity-latitude" name="latitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., -22.6762">
+                        <input type="number" id="activity-latitude" name="latitude" class="form-control"
+                               placeholder="-22.6762" step="0.00000001" min="-90" max="90">
                     </div>
+
                     <div class="form-group">
                         <label for="activity-longitude">Longitude</label>
-                        <input type="number" id="activity-longitude" name="longitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., 14.5503">
+                        <input type="number" id="activity-longitude" name="longitude" class="form-control"
+                               placeholder="14.5503" step="0.00000001" min="-180" max="180">
                     </div>
+
+                    <!-- Meeting Point -->
+                    <div class="form-group full-width">
+                        <label for="activity-meeting-point">Meeting Point</label>
+                        <input type="text" id="activity-meeting-point" name="meetingPoint" class="form-control"
+                               placeholder="e.g., Hotel Reception, Main Entrance" maxlength="500">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-meeting-point-address">Meeting Point Address</label>
+                        <input type="text" id="activity-meeting-point-address" name="meetingPointAddress" class="form-control"
+                               placeholder="Full address of the meeting point" maxlength="500">
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="1">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="3">
+                        Next: Duration & Capacity <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Schedule Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Schedule & Timing</h3>
-                
-                <div class="form-row">
+            <!-- Step 3: Duration & Capacity -->
+            <div class="form-step" data-step="3">
+                <div class="step-header">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h2>Duration & Capacity</h2>
+                        <p>How long and how many can participate?</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Duration Information -->
                     <div class="form-group">
-                        <label for="activity-duration">Duration (minutes) *</label>
-                        <input type="number" id="activity-duration" name="durationMinutes" class="form-control" 
+                        <label for="activity-duration" class="required">Duration (minutes)</label>
+                        <input type="number" id="activity-duration" name="durationMinutes" class="form-control"
                                min="1" placeholder="e.g., 240" required>
-                        <small class="form-help">Enter duration in minutes (e.g., 240 for 4 hours)</small>
+                        <small class="form-hint">Enter duration in minutes (e.g., 240 for 4 hours)</small>
+                        <div class="error-message" id="durationError"></div>
                     </div>
+
                     <div class="form-group">
-                        <label for="activity-capacity">Capacity *</label>
-                        <input type="number" id="activity-capacity" name="capacity" class="form-control" 
+                        <label for="activity-duration-hours">Duration (hours)</label>
+                        <input type="number" id="activity-duration-hours" name="durationHours" class="form-control"
+                               min="0" step="0.25" placeholder="e.g., 2.5 for 2.5 hours">
+                        <small class="form-hint">Enter duration in decimal hours (e.g., 2.5 for 2.5 hours)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activity-duration-text">Duration Description</label>
+                        <input type="text" id="activity-duration-text" name="durationText" class="form-control"
+                               placeholder="e.g., Half day, Full day, 4 hours" maxlength="100">
+                        <small class="form-hint">Human-readable duration description</small>
+                    </div>
+
+                    <!-- Capacity Information -->
+                    <div class="form-group">
+                        <label for="activity-capacity" class="required">Capacity</label>
+                        <input type="number" id="activity-capacity" name="capacity" class="form-control"
                                min="1" value="20" required>
-                        <small class="form-help">Maximum number of participants</small>
+                        <small class="form-hint">Maximum number of participants</small>
+                        <div class="error-message" id="capacityError"></div>
                     </div>
-                </div>
 
-                <div class="form-row">
                     <div class="form-group">
-                        <label for="activity-start-time">Start Time *</label>
+                        <label for="activity-max-group-size">Maximum Group Size</label>
+                        <input type="number" id="activity-max-group-size" name="maxGroupSize" class="form-control"
+                               min="1" placeholder="e.g., 10">
+                    </div>
+
+                    <!-- Age & Difficulty -->
+                    <div class="form-group">
+                        <label for="activity-min-age">Minimum Age</label>
+                        <input type="number" id="activity-min-age" name="minAge" class="form-control"
+                               min="0" placeholder="e.g., 5">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activity-difficulty">Difficulty Level</label>
+                        <select id="activity-difficulty" name="difficultyLevel" class="form-control">
+                            <option value="">Select difficulty level</option>
+                            <option value="easy">Easy</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="challenging">Challenging</option>
+                            <option value="expert">Expert</option>
+                        </select>
+                    </div>
+
+                    <!-- Schedule -->
+                    <div class="form-group">
+                        <label for="activity-start-time" class="required">Start Time</label>
                         <input type="time" id="activity-start-time" name="startTime" class="form-control" required>
+                        <div class="error-message" id="startTimeError"></div>
                     </div>
+
                     <div class="form-group">
-                        <label for="activity-end-time">End Time *</label>
+                        <label for="activity-end-time" class="required">End Time</label>
                         <input type="time" id="activity-end-time" name="endTime" class="form-control" required>
+                        <div class="error-message" id="endTimeError"></div>
+                    </div>
+
+                    <!-- Available Days -->
+                    <div class="form-group full-width">
+                        <label>Available Days</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="monday" checked>
+                                <span>Monday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="tuesday" checked>
+                                <span>Tuesday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="wednesday" checked>
+                                <span>Wednesday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="thursday" checked>
+                                <span>Thursday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="friday" checked>
+                                <span>Friday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="saturday" checked>
+                                <span>Saturday</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="availableDays[]" value="sunday" checked>
+                                <span>Sunday</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label>Available Days</label>
-                    <div class="checkbox-group">
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="monday" checked>
-                            <span>Monday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="tuesday" checked>
-                            <span>Tuesday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="wednesday" checked>
-                            <span>Wednesday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="thursday" checked>
-                            <span>Thursday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="friday" checked>
-                            <span>Friday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="saturday" checked>
-                            <span>Saturday</span>
-                        </label>
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="availableDays[]" value="sunday" checked>
-                            <span>Sunday</span>
-                        </label>
-                    </div>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="2">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="4">
+                        Next: Pricing & Packages <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Pricing Packages Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Pricing & Packages</h3>
-                <p class="section-help">Define different pricing packages for your activity</p>
-                
-                <div class="packages-section" id="packages-section">
-                    <div class="package-item" data-package-index="0">
-                        <div class="package-header">
-                            <h4>Package #1</h4>
-                            <button type="button" class="btn-danger btn-sm remove-package" style="display: none;">
-                                Remove
+            <!-- Step 4: Pricing & Packages -->
+            <div class="form-step" data-step="4">
+                <div class="step-header">
+                    <div class="step-number">4</div>
+                    <div>
+                        <h2>Pricing & Packages</h2>
+                        <p>Set pricing and package options for your activity</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Languages & Inclusions -->
+                    <div class="form-group full-width">
+                        <label for="activity-languages">Languages</label>
+                        <input type="text" id="activity-languages" name="languages" class="form-control"
+                               placeholder="e.g., English, Afrikaans, German (comma separated)" maxlength="500">
+                        <small class="form-hint">Comma-separated list of languages supported</small>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-included">What's Included</label>
+                        <input type="text" id="activity-included" name="includedItems" class="form-control"
+                               placeholder="e.g., Equipment, Guide, Transportation (comma separated)" maxlength="1000">
+                        <small class="form-hint">Comma-separated list of what's included</small>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-excluded">What's Excluded</label>
+                        <input type="text" id="activity-excluded" name="excludedItems" class="form-control"
+                               placeholder="e.g., Lunch, Personal expenses (comma separated)" maxlength="1000">
+                        <small class="form-hint">Comma-separated list of what's excluded</small>
+                    </div>
+
+                    <!-- Pricing Packages -->
+                    <div class="form-group full-width">
+                        <div class="section-header">
+                            <label>Pricing Packages</label>
+                            <button type="button" class="btn-add" id="addPackageBtn">
+                                <i class="fas fa-plus"></i> Add Package
                             </button>
                         </div>
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Package Type *</label>
-                                <select name="packages[0][packageType]" class="form-control package-type" required>
-                                    <option value="">Select package type</option>
-                                    <option value="Standard">Standard</option>
-                                    <option value="Premium">Premium</option>
-                                    <option value="VIP">VIP</option>
-                                    <option value="Group">Group</option>
-                                    <option value="Family">Family</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Price (NAD) *</label>
-                                <input type="number" name="packages[0][price]" class="form-control package-price" 
-                                       min="0" step="0.01" placeholder="e.g., 1200.00" required>
-                            </div>
-                        </div>
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Age Group *</label>
-                                <select name="packages[0][ageGroup]" class="form-control package-age-group" required>
-                                    <option value="all">All Ages</option>
-                                    <option value="adults">Adults Only</option>
-                                    <option value="children">Children Only</option>
-                                    <option value="seniors">Seniors Only</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Duration (minutes)</label>
-                                <input type="number" name="packages[0][durationMinutes]" class="form-control package-duration" 
-                                       min="1" placeholder="Leave empty to use default">
-                                <small class="form-help">Optional: Override default duration</small>
-                            </div>
-                        </div>
-                        
-                        <div class="form-group">
-                            <label>Package Description *</label>
-                            <textarea name="packages[0][description]" class="form-control package-description" 
-                                      rows="2" placeholder="e.g., Includes transportation, guide, and refreshments" required></textarea>
-                        </div>
-                    </div>
-                </div>
-                
-                <button type="button" class="btn-secondary btn-sm" id="add-package-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Add Another Package
-                </button>
-            </div>
+                        <div id="packages-section" class="dynamic-items-container">
+                            <div class="package-item" data-package-index="0">
+                                <div class="dynamic-item-header">
+                                    <span class="dynamic-item-number">Package #1</span>
+                                    <button type="button" class="btn-remove-item" data-index="0" style="display: none;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
 
-            <!-- Images Upload Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Activity Images *</h3>
-                <p class="section-help">Upload high-quality images of your activity (at least 1 required)</p>
-                
-                <div class="image-upload-section">
-                    <div class="image-upload-area" id="image-upload-area">
-                        <div class="upload-placeholder">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <p>Drag & drop images here or click to browse</p>
-                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
-                        </div>
-                        <input type="file" id="activity-images" name="images" class="file-input" 
-                               multiple accept="image/*" style="display: none;">
-                    </div>
-                    
-                    <div class="uploaded-images-preview" id="uploaded-images-preview">
-                        <!-- Uploaded images will appear here -->
-                    </div>
-                </div>
-            </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Package Type *</label>
+                                        <select name="packages[0][packageType]" class="form-control package-type" required>
+                                            <option value="">Select package type</option>
+                                            <option value="Standard">Standard</option>
+                                            <option value="Premium">Premium</option>
+                                            <option value="VIP">VIP</option>
+                                            <option value="Group">Group</option>
+                                            <option value="Family">Family</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Price (NAD) *</label>
+                                        <input type="number" name="packages[0][price]" class="form-control package-price"
+                                               min="0" step="0.01" placeholder="e.g., 1200.00" required>
+                                    </div>
+                                </div>
 
-            <!-- Guidelines Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Guidelines & Requirements</h3>
-                
-                <div class="form-group">
-                    <label for="activity-what-to-bring">What to Bring</label>
-                    <textarea id="activity-what-to-bring" name="whatToBring" class="form-control" 
-                              rows="3" placeholder="e.g., Sunscreen and hat, Comfortable walking shoes, Camera for photos (separate items with commas)"></textarea>
-                    <small class="form-help">List items guests should bring, separated by commas</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="activity-dress-code">Dress Code</label>
-                    <input type="text" id="activity-dress-code" name="dressCode" class="form-control" 
-                           placeholder="e.g., Comfortable outdoor clothing">
-                </div>
-                
-                <div class="form-group">
-                    <label for="activity-rules">Activity Rules</label>
-                    <textarea id="activity-rules" name="rules" class="form-control" rows="4" 
-                              placeholder="Enter each rule on a new line"></textarea>
-                    <small class="form-help">List important rules (one per line)</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="activity-instructions">Instructions</label>
-                    <textarea id="activity-instructions" name="instructions" class="form-control" rows="4" 
-                              placeholder="Enter each instruction on a new line"></textarea>
-                    <small class="form-help">Step-by-step instructions for guests (one per line)</small>
-                </div>
-            </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Age Group *</label>
+                                        <select name="packages[0][ageGroup]" class="form-control package-age-group" required>
+                                            <option value="all">All Ages</option>
+                                            <option value="adults">Adults Only</option>
+                                            <option value="children">Children Only</option>
+                                            <option value="seniors">Seniors Only</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Duration (minutes)</label>
+                                        <input type="number" name="packages[0][durationMinutes]" class="form-control package-duration"
+                                               min="1" placeholder="Leave empty to use default">
+                                        <small class="form-hint">Optional: Override default duration</small>
+                                    </div>
+                                </div>
 
-            <!-- Safety & Security Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Safety & Security</h3>
-                
-                <div class="form-group">
-                    <label for="activity-health-security">Health & Safety Measures</label>
-                    <textarea id="activity-health-security" name="healthSecurity" class="form-control" 
-                              rows="3" placeholder="e.g., All guides are first aid certified. Safety briefing provided before departure."></textarea>
-                    <small class="form-help">Describe safety measures and certifications</small>
-                </div>
-            </div>
-
-            <!-- Services & Amenities Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Services & Amenities</h3>
-                <p class="section-help">List services and amenities included with the activity</p>
-                
-                <div id="services-section">
-                    <div class="service-item" data-service-index="0">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Service/Amenity Name</label>
-                                <input type="text" name="services[0][name]" class="form-control" 
-                                       placeholder="e.g., Transportation">
+                                <div class="form-group full-width">
+                                    <label>Package Description *</label>
+                                    <textarea name="packages[0][description]" class="form-control package-description"
+                                              rows="2" placeholder="e.g., Includes transportation, guide, and refreshments" required></textarea>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label>Description</label>
-                                <input type="text" name="services[0][description]" class="form-control" 
-                                       placeholder="e.g., 4x4 vehicles included">
-                            </div>
-                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
-                                Remove
-                            </button>
                         </div>
                     </div>
                 </div>
-                
-                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Add Service/Amenity
-                </button>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="3">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="5">
+                        Next: Availability & Booking <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- Organizer Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Organizer Information</h3>
-                
-                <div class="form-row">
+            <!-- Step 5: Availability & Booking -->
+            <div class="form-step" data-step="5">
+                <div class="step-header">
+                    <div class="step-number">5</div>
+                    <div>
+                        <h2>Availability & Booking</h2>
+                        <p>Configure availability and booking options</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Availability Settings -->
                     <div class="form-group">
-                        <label for="company-name">Company Name *</label>
-                        <input type="text" id="company-name" name="companyName" class="form-control" 
-                               placeholder="e.g., Desert Adventures" required>
+                        <label for="activity-availability">Availability</label>
+                        <select id="activity-availability" name="availability" class="form-control">
+                            <option value="daily">Daily</option>
+                            <option value="weekdays">Weekdays</option>
+                            <option value="weekends">Weekends</option>
+                            <option value="seasonal">Seasonal</option>
+                            <option value="on_request">On Request</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="activity-instant-booking" name="instantBooking" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Instant Booking</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="activity-requires-approval" name="requiresApproval">
+                            <span class="checkbox-custom"></span>
+                            <span>Requires Approval</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="activity-weather-dependent" name="weatherDependent">
+                            <span class="checkbox-custom"></span>
+                            <span>Weather Dependent</span>
+                        </label>
+                    </div>
+
+                    <!-- Tags -->
+                    <div class="form-group full-width">
+                        <label for="activity-tags">Tags</label>
+                        <div class="tags-input-wrapper">
+                            <div class="tags-container" id="tagsContainer"></div>
+                            <input type="text" id="tagsInput" class="form-control"
+                                   placeholder="Type a tag and press Enter">
+                        </div>
+                        <small class="form-hint">e.g., outdoor, adventure, family-friendly, weekend</small>
+                    </div>
+
+                    <!-- Fitness Level -->
+                    <div class="form-group">
+                        <label for="activity-fitness-level">Fitness Level Required</label>
+                        <input type="text" id="activity-fitness-level" name="fitnessLevelRequired" class="form-control"
+                               placeholder="e.g., Moderate, High, None required" maxlength="100">
+                    </div>
+
+                    <!-- Accessibility -->
+                    <div class="form-group full-width">
+                        <label for="activity-accessibility">Accessibility Information</label>
+                        <textarea id="activity-accessibility" name="accessibilityInfo" class="form-control"
+                                  rows="2" placeholder="Information about accessibility features"></textarea>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="4">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="6">
+                        Next: Images & Media <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 6: Images & Media -->
+            <div class="form-step" data-step="6">
+                <div class="step-header">
+                    <div class="step-number">6</div>
+                    <div>
+                        <h2>Images & Media</h2>
+                        <p>Add attractive images to showcase your activity</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Image Upload -->
+                    <div class="form-group full-width">
+                        <label>Activity Images *</label>
+                        <div class="image-upload-container">
+                            <div class="upload-zone" id="image-upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Drag & drop images here or click to browse</p>
+                                <small>Maximum 10 images, up to 5MB each (JPG, PNG, WebP)</small>
+                                <input type="file" id="activity-images" multiple
+                                       accept="image/jpeg,image/png,image/webp,image/jpg" hidden>
+                            </div>
+                            <div class="image-preview-container" id="uploaded-images-preview"></div>
+                        </div>
+                        <small class="form-hint">First image will be the primary image. You can reorder by dragging.</small>
+                    </div>
+
+                    <!-- What to Bring -->
+                    <div class="form-group full-width">
+                        <label for="activity-what-to-bring">Items to Bring</label>
+                        <input type="text" id="activity-what-to-bring" name="whatToBring" class="form-control"
+                               placeholder="e.g., Sunscreen, Hat, Water bottle (comma separated)" maxlength="1000">
+                        <small class="form-hint">Comma-separated list of items guests should bring</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activity-dress-code">Dress Code</label>
+                        <input type="text" id="activity-dress-code" name="dressCode" class="form-control"
+                               placeholder="e.g., Comfortable outdoor clothing" maxlength="200">
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="5">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="7">
+                        Next: Guidelines & Safety <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 7: Guidelines & Safety -->
+            <div class="form-step" data-step="7">
+                <div class="step-header">
+                    <div class="step-number">7</div>
+                    <div>
+                        <h2>Guidelines & Safety</h2>
+                        <p>Set rules, instructions, and safety measures</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Rules & Instructions -->
+                    <div class="form-group full-width">
+                        <label for="activity-rules">Activity Rules</label>
+                        <textarea id="activity-rules" name="rules" class="form-control" rows="4"
+                                  placeholder="Enter each rule on a new line"></textarea>
+                        <small class="form-hint">List important rules (one per line)</small>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-instructions">Instructions</label>
+                        <textarea id="activity-instructions" name="instructions" class="form-control" rows="4"
+                                  placeholder="Enter each instruction on a new line"></textarea>
+                        <small class="form-hint">Step-by-step instructions for guests (one per line)</small>
+                    </div>
+
+                    <!-- Safety Information -->
+                    <div class="form-group full-width">
+                        <label for="activity-safety">Safety Requirements</label>
+                        <textarea id="activity-safety" name="safetyRequirements" class="form-control"
+                                  rows="3" placeholder="Safety requirements and measures"></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-health-security">Health & Safety Measures</label>
+                        <textarea id="activity-health-security" name="healthSecurity" class="form-control"
+                                  rows="3" placeholder="e.g., All guides are first aid certified. Safety briefing provided before departure."></textarea>
+                        <small class="form-hint">Describe safety measures and certifications</small>
+                    </div>
+
+                    <!-- Terms & Policies -->
+                    <div class="form-group full-width">
+                        <label for="activity-terms">Terms & Conditions</label>
+                        <textarea id="activity-terms" name="termsAndConditions" class="form-control"
+                                  rows="3" placeholder="Terms that apply to the activity"></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="activity-cancellation">Cancellation Policy</label>
+                        <textarea id="activity-cancellation" name="cancellationPolicy" class="form-control"
+                                  rows="3" placeholder="Cancellation and refund policy"></textarea>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="6">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="8">
+                        Next: Services & Contact <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 8: Services & Contact -->
+            <div class="form-step" data-step="8">
+                <div class="step-header">
+                    <div class="step-number">8</div>
+                    <div>
+                        <h2>Services & Contact</h2>
+                        <p>Provide additional services and contact information</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Services & Amenities -->
+                    <div class="form-group full-width">
+                        <div class="section-header">
+                            <label>Services & Amenities</label>
+                            <button type="button" class="btn-add" id="addServiceBtn">
+                                <i class="fas fa-plus"></i> Add Service
+                            </button>
+                        </div>
+                        <div id="services-section" class="dynamic-items-container">
+                            <div class="service-item" data-service-index="0">
+                                <div class="dynamic-item-header">
+                                    <span class="dynamic-item-number">Service #1</span>
+                                    <button type="button" class="btn-remove-item" data-index="0" style="display: none;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Service/Amenity Name</label>
+                                        <input type="text" name="services[0][name]" class="form-control"
+                                               placeholder="e.g., Transportation">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" name="services[0][description]" class="form-control"
+                                               placeholder="e.g., 4x4 vehicles included">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Social Media -->
+                    <div class="form-group full-width">
+                        <label>Social Media</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activity-facebook">Facebook</label>
+                        <input type="url" id="activity-facebook" name="facebook" class="form-control"
+                               placeholder="https://facebook.com/youractivity">
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-instagram">Instagram</label>
+                        <input type="url" id="activity-instagram" name="instagram" class="form-control"
+                               placeholder="https://instagram.com/youractivity">
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-twitter">Twitter/X</label>
+                        <input type="url" id="activity-twitter" name="twitter" class="form-control"
+                               placeholder="https://twitter.com/youractivity">
+                    </div>
+                    <div class="form-group">
+                        <label for="activity-linkedin">LinkedIn</label>
+                        <input type="url" id="activity-linkedin" name="linkedin" class="form-control"
+                               placeholder="https://linkedin.com/youractivity">
+                    </div>
+
+                    <!-- Organizer Information -->
+                    <div class="form-group full-width">
+                        <label>Organizer Information</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="company-name" class="required">Company Name</label>
+                        <input type="text" id="company-name" name="companyName" class="form-control"
+                               placeholder="e.g., Desert Adventures" required maxlength="255">
+                        <div class="error-message" id="companyNameError"></div>
                     </div>
                     <div class="form-group">
                         <label for="company-website">Website</label>
-                        <input type="url" id="company-website" name="website" class="form-control" 
-                               placeholder="e.g., www.desertadventures.com">
+                        <input type="url" id="company-website" name="website" class="form-control"
+                               placeholder="e.g., www.desertadventures.com" maxlength="500">
+                    </div>
+                    <div class="form-group">
+                        <label for="company-email" class="required">Contact Email</label>
+                        <input type="email" id="company-email" name="contactEmail" class="form-control"
+                               placeholder="e.g., info@desertadventures.com" required maxlength="255">
+                        <div class="error-message" id="contactEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-phone" class="required">Contact Phone</label>
+                        <input type="tel" id="company-phone" name="contactPhone" class="form-control"
+                               placeholder="e.g., +264 61 123 4567" required maxlength="50">
+                        <div class="error-message" id="contactPhoneError"></div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="company-description">Company Description</label>
+                        <textarea id="company-description" name="companyDescription" class="form-control"
+                                  rows="3" placeholder="Brief description of your company" maxlength="1000"></textarea>
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="company-email">Contact Email *</label>
-                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
-                               placeholder="e.g., info@desertadventures.com" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="company-phone">Contact Phone *</label>
-                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
-                               placeholder="e.g., +264 61 123 4567" required>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="company-description">Company Description</label>
-                    <textarea id="company-description" name="companyDescription" class="form-control" 
-                              rows="3" placeholder="Brief description of your company"></textarea>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="7">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="fas fa-check"></i> Create Activity
+                    </button>
                 </div>
             </div>
 
-            <!-- Form Actions -->
-            <div class="form-actions">
-                <button type="submit" class="btn-primary" id="submit-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="9 11 12 14 22 4"></polyline>
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                    </svg>
-                    Create Activity
-                </button>
-                <button type="button" class="btn-secondary" onclick="window.location.href='/activities'">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    Cancel
-                </button>
-            </div>
         </form>
     </div>
-</section>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Creating your activity...</p>
+    </div>
+</div>

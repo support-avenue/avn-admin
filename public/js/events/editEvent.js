@@ -1,400 +1,599 @@
-// editEvent.js - Comprehensive logic for editing events
+// Multi-step Edit Event Form JavaScript
 
 $(document).ready(function() {
     // State management
-    const state = {
-        ticketIndex: 0,
-        agendaIndex: 0,
-        sponsorIndex: 0,
-        serviceIndex: 0,
-        uploadedFiles: [],
-        primaryImageIndex: 0,
-        existingImages: [],
-        removedImageIds: []
-    };
+    let currentStep = 1;
+    const totalSteps = 8;
+    let uploadedFiles = [];
+    let ticketIndex = 0;
+    let agendaIndex = 0;
+    let sponsorIndex = 0;
+    let serviceIndex = 0;
+    let tags = [];
+    let formData = {};
+    let existingPhotos = [];
+    let removedPhotoIds = [];
 
-    // Event ID from URL
-    const eventId = window.location.pathname.split('/').pop();
+    // Initialize
+    init();
 
-    // Initialize the form
-    initializeForm();
-
-    function initializeForm() {
+    function init() {
         // Load existing event data
         loadEventData();
         
-        setupImageUpload();
-        setupTicketManagement();
-        setupAgendaManagement();
-        setupSponsorManagement();
-        setupServiceManagement();
-        setupFormValidation();
-        setupDateValidation();
         setupEventListeners();
+        updateProgress();
+        loadDraftIfExists();
+        console.log('Multi-step edit form initialized');
     }
 
-    // ========== LOAD EXISTING EVENT DATA ==========
     function loadEventData() {
+        const eventId = window.location.pathname.split('/').pop();
+        
         $.ajax({
             url: `/api/events/${eventId}`,
             method: 'GET',
             success: function(response) {
                 const event = response.event;
-                populateFormData(event);
-                setupInitialTickets(event.tickets);
-                setupInitialAgenda(event.agenda);
-                setupInitialSponsors(event.sponsors || []);
-                setupInitialServices(event.servicesAmenities || []);
-                setupInitialImages(event.photos);
+                
+                // Initialize existing photos
+                existingPhotos = event.photos || [];
+                
+                // Initialize tags
+                if (event.tags && Array.isArray(event.tags)) {
+                    tags = event.tags;
+                    renderTags();
+                }
+                
+                // Initialize tickets
+                if (event.tickets && event.tickets.length > 0) {
+                    ticketIndex = event.tickets.length;
+                }
+                
+                // Initialize agenda
+                if (event.agenda && event.agenda.length > 0) {
+                    agendaIndex = event.agenda.length;
+                }
+                
+                // Initialize sponsors
+                if (event.sponsors && event.sponsors.length > 0) {
+                    sponsorIndex = event.sponsors.length;
+                }
+                
+                // Initialize services
+                if (event.servicesAmenities && event.servicesAmenities.length > 0) {
+                    serviceIndex = event.servicesAmenities.length;
+                }
+                
+                // Update character counts
+                updateCharCount($('#event-title'), 'titleCount');
+                updateCharCount($('#event-description'), 'descCount');
             },
             error: function(xhr, status, error) {
                 console.error('Error loading event data:', error);
-                showNotification('error', 'Failed to load event data. Please try again.');
+                showNotification('Failed to load event data. Please try again.', 'error');
             }
         });
     }
 
-    function populateFormData(event) {
-        // Basic Information
-        $('#event-title').val(event.title);
-        $('#event-category').val(event.categoryId);
-        $('#event-description').val(event.description);
-        $('#event-theme').val(event.theme || '');
-        $('#event-age-restriction').val(event.ageRestriction || 'All ages welcome');
-        $('#event-dress-code').val(event.dressCode || '');
-        $('#event-organizer').val(event.organizer || '');
-        
-        // Location Information
-        $('#event-location').val(event.location.locationName);
-        $('#event-address').val(event.location.address);
-        $('#event-city').val(event.location.city);
-        $('#event-state').val(event.location.stateProvince || '');
-        $('#event-country').val(event.location.country);
-        $('#event-postal-code').val(event.location.postalCode || '');
-        $('#event-latitude').val(event.location.latitude || '');
-        $('#event-longitude').val(event.location.longitude || '');
-        
-        // Date & Time Information
-        $('#event-start-date').val(event.startingDate.split('T')[0]);
-        $('#event-end-date').val(event.endingDate.split('T')[0]);
-        $('#event-start-time').val(event.startTime);
-        $('#event-end-time').val(event.endTime);
-        
-        // Health & Security
-        $('#event-health-security').val(event.healthSecurity || '');
-        
-        // Organizer Information
-        $('#company-name').val(event.company.companyName);
-        $('#company-website').val(event.company.website || '');
-        $('#company-email').val(event.company.contactEmail);
-        $('#company-phone').val(event.company.contactPhone);
-        $('#company-description').val(event.company.description || '');
+    // Event Listeners
+    function setupEventListeners() {
+        // Step navigation
+        $('[data-next]').on('click', function() {
+            const nextStep = parseInt($(this).data('next'));
+            console.log('Next step:', nextStep);
+            if (validateStep(currentStep)) {
+                goToStep(nextStep);
+            }
+        });
+
+        $('[data-prev]').on('click', function() {
+            const prevStep = parseInt($(this).data('prev'));
+            console.log('Previous step:', prevStep);
+            goToStep(prevStep);
+        });
+
+        // Back button
+        $('#backBtn').on('click', function() {
+            if (confirm('Are you sure you want to leave? Your changes will be saved as a draft.')) {
+                saveDraft();
+                window.history.back();
+            }
+        });
+
+        // Save draft
+        $('#saveDraftBtn').on('click', function() {
+            saveDraft();
+            showNotification('Draft saved successfully!', 'success');
+        });
+
+        // Form submission
+        $('#editEventForm').on('submit', handleSubmit);
+
+        // Delete event
+        $('#deleteEventBtn').on('click', function() {
+            if (confirm('Are you sure you want to delete this event? This action cannot be undone.')) {
+                deleteEvent();
+            }
+        });
+
+        // Character counters
+        $('#event-title').on('input', function() {
+            updateCharCount(this, 'titleCount');
+        });
+
+        $('#event-description').on('input', function() {
+            updateCharCount(this, 'descCount');
+        });
+
+        // Image upload
+        setupImageUpload();
+
+        // Tags input
+        setupTagsInput();
+
+        // Ticket management
+        setupTicketManagement();
+
+        // Agenda management
+        setupAgendaManagement();
+
+        // Sponsor management
+        setupSponsorManagement();
+
+        // Service management
+        setupServiceManagement();
     }
 
-    function setupInitialTickets(tickets) {
-        // Clear existing tickets
-        $('#tickets-section').empty();
-        
-        if (tickets && tickets.length > 0) {
-            tickets.forEach((ticket, index) => {
-                addTicketWithData(ticket, index);
-            });
-        } else {
-            // Add at least one empty ticket
-            addTicket();
+    // Step Navigation
+    function goToStep(step) {
+        if (step < 1 || step > totalSteps) return;
+
+        // Hide current step
+        $(`.form-step[data-step="${currentStep}"]`).removeClass('active');
+
+        // Show next step
+        currentStep = step;
+        $(`.form-step[data-step="${currentStep}"]`).addClass('active');
+
+        // Update progress
+        updateProgress();
+
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+        const progress = (currentStep / totalSteps) * 100;
+        $('#progressFill').css('width', progress + '%');
+    }
+
+    // Validation
+    function validateStep(step) {
+        let isValid = true;
+        const $step = $(`.form-step[data-step="${step}"]`);
+
+        // Clear previous errors
+        $step.find('.form-control').removeClass('error');
+        $step.find('.error-message').removeClass('show').text('');
+
+        // Get required fields in current step
+        const $requiredFields = $step.find('[required]');
+
+        $requiredFields.each(function() {
+            const $field = $(this);
+            const fieldName = $field.siblings('label').text().replace('*', '').trim();
+
+            if (!$field.val() || $field.val().trim() === '') {
+                showFieldError($field, `${fieldName} is required`);
+                isValid = false;
+            }
+        });
+
+        // Step-specific validation
+        switch(step) {
+            case 1:
+                isValid = validateBasicInfo() && isValid;
+                break;
+            case 2:
+                isValid = validateLocation() && isValid;
+                break;
+            case 3:
+                isValid = validateDateTime() && isValid;
+                break;
         }
-        
-        updateTicketRemoveButtons();
-    }
 
-    function setupInitialAgenda(agenda) {
-        // Clear existing agenda
-        $('#agenda-section').empty();
-        
-        if (agenda && agenda.length > 0) {
-            agenda.forEach((item, index) => {
-                addAgendaItemWithData(item, index);
-            });
-        } else {
-            // Add at least one empty agenda item
-            addAgenda();
+        if (!isValid) {
+            showNotification('Please fix the errors before continuing', 'error');
         }
-        
-        updateAgendaRemoveButtons();
+
+        return isValid;
     }
 
-    function setupInitialSponsors(sponsors) {
-        // Clear existing sponsors
-        $('#sponsors-section').empty();
-        
-        if (sponsors && sponsors.length > 0) {
-            sponsors.forEach((sponsor, index) => {
-                addSponsorWithData(sponsor, index);
-            });
-        } else {
-            // Add at least one empty sponsor
-            addSponsor();
+    function validateBasicInfo() {
+        let isValid = true;
+
+        // Title length
+        const title = $('#event-title').val();
+        if (title.length < 5) {
+            showFieldError($('#event-title'), 'Title must be at least 5 characters');
+            isValid = false;
         }
-        
-        updateSponsorRemoveButtons();
-    }
 
-    function setupInitialServices(services) {
-        // Clear existing services
-        $('#services-section').empty();
-        
-        if (services && services.length > 0) {
-            services.forEach((service, index) => {
-                addServiceWithData(service, index);
-            });
-        } else {
-            // Add at least one empty service
-            addService();
+        // Description length
+        const description = $('#event-description').val();
+        if (description.length < 20) {
+            showFieldError($('#event-description'), 'Description must be at least 20 characters');
+            isValid = false;
         }
-        
-        updateServiceRemoveButtons();
-    }
 
-    function setupInitialImages(photos) {
-        state.existingImages = photos || [];
-        
-        if (photos && photos.length > 0) {
-            photos.forEach((photo, index) => {
-                addExistingImagePreview(photo, index);
-            });
+        // Category selected
+        if (!$('#event-category').val()) {
+            showFieldError($('#event-category'), 'Please select a category');
+            isValid = false;
         }
+
+        return isValid;
     }
 
-    // ========== IMAGE UPLOAD MANAGEMENT ==========
+    function validateLocation() {
+        let isValid = true;
+
+        // City is required
+        if (!$('#event-city').val()) {
+            showFieldError($('#event-city'), 'City is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateDateTime() {
+        let isValid = true;
+
+        const startDate = $('#event-start-date').val();
+        const endDate = $('#event-end-date').val();
+        const startTime = $('#event-start-time').val();
+        const endTime = $('#event-end-time').val();
+
+        // Start date must be provided
+        if (!startDate) {
+            showFieldError($('#event-start-date'), 'Start date is required');
+            isValid = false;
+        }
+
+        // End date must be provided
+        if (!endDate) {
+            showFieldError($('#event-end-date'), 'End date is required');
+            isValid = false;
+        }
+
+        // If both dates are provided, end date must be >= start date
+        if (startDate && endDate && endDate < startDate) {
+            showFieldError($('#event-end-date'), 'End date must be after or equal to start date');
+            isValid = false;
+        }
+
+        // Start time is required
+        if (!startTime) {
+            showFieldError($('#event-start-time'), 'Start time is required');
+            isValid = false;
+        }
+
+        // End time is required
+        if (!endTime) {
+            showFieldError($('#event-end-time'), 'End time is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function showFieldError($field, message) {
+        $field.addClass('error');
+        const errorId = $field.attr('id') + 'Error';
+        $('#' + errorId).text(message).addClass('show');
+    }
+
+    // Character Count
+    function updateCharCount(input, counterId) {
+        const count = $(input).val().length;
+        $('#' + counterId).text(count);
+    }
+
+    // Image Upload
     function setupImageUpload() {
-        $('#image-upload-area').on('click', function(e) {
-            if ($(e.target).closest('.upload-placeholder').length > 0) {
-                $('#event-images').click();
-            }
+        const $uploadZone = $('#image-upload-area');
+        const $fileInput = $('#event-images');
+
+        console.log('Setting up image upload');
+
+        // Click to upload
+        $uploadZone.on('click', function(e) {
+            e.preventDefault();
+            console.log('Upload zone clicked');
+            $fileInput.trigger('click');
         });
 
-        $('#event-images').on('change', function(e) {
-            handleImageUpload(e.target.files);
-            this.value = '';
-        });
-
-        const uploadArea = $('#image-upload-area')[0];
-        
-        uploadArea.addEventListener('dragover', function(e) {
+        // Drag and drop
+        $uploadZone.on('dragover', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).addClass('drag-over');
         });
 
-        uploadArea.addEventListener('dragleave', function(e) {
+        $uploadZone.on('dragleave', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).removeClass('drag-over');
         });
 
-        uploadArea.addEventListener('drop', function(e) {
+        $uploadZone.on('drop', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).removeClass('drag-over');
-            handleImageUpload(e.dataTransfer.files);
+
+            console.log('Files dropped');
+            const files = e.originalEvent.dataTransfer.files;
+            handleImageFiles(files);
         });
 
-        $(document).on('click', '.remove-image', function() {
-            const dataType = $(this).data('type');
-            const dataIndex = parseInt($(this).data('index'));
-            
-            if (dataType === 'existing') {
-                removeExistingImage(dataIndex);
-            } else {
-                removeNewImage(dataIndex);
+        // File input change
+        $fileInput.on('change', function(e) {
+            console.log('File input changed');
+            console.log('Files selected:', this.files.length);
+            if (this.files.length > 0) {
+                handleImageFiles(this.files);
             }
         });
 
-        $(document).on('click', '.set-primary', function() {
-            const dataType = $(this).data('type');
-            const dataIndex = parseInt($(this).data('index'));
-            setPrimaryImage(dataType, dataIndex);
+        // Remove existing image
+        $(document).on('click', '.remove-image[data-type="existing"]', function() {
+            const index = $(this).data('index');
+            removeExistingImage(index);
+        });
+
+        // Set primary for existing image
+        $(document).on('click', '.set-primary[data-type="existing"]', function() {
+            const index = $(this).data('index');
+            setPrimaryExistingImage(index);
         });
     }
 
-    function handleImageUpload(files) {
-        const validFiles = [];
-        
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            
-            if (!file.type.match('image.*')) {
-                showNotification('error', `${file.name} is not an image file`);
-                continue;
-            }
+    function handleImageFiles(files) {
+        const maxFiles = 10;
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
-            if (file.size > 5 * 1024 * 1024) {
-                showNotification('error', `${file.name} exceeds 5MB limit`);
-                continue;
-            }
+        console.log('Processing', files.length, 'files');
 
-            validFiles.push(file);
+        // Check if would exceed max files
+        if (uploadedFiles.length + files.length > maxFiles) {
+            showNotification(`Maximum ${maxFiles} images allowed`, 'error');
+            return;
         }
 
-        validFiles.forEach(file => {
-            const fileIndex = state.uploadedFiles.length;
-            state.uploadedFiles.push(file);
+        let processedCount = 0;
+        const filesToProcess = Array.from(files);
 
+        filesToProcess.forEach((file, index) => {
+            console.log('Processing file:', file.name, file.type, file.size);
+
+            // Validate file type
+            if (!allowedTypes.includes(file.type.toLowerCase())) {
+                showNotification(`${file.name} is not a valid image type. Use JPG, PNG, or WebP.`, 'error');
+                processedCount++;
+                return;
+            }
+
+            // Validate file size
+            if (file.size > maxSize) {
+                showNotification(`${file.name} exceeds 5MB limit`, 'error');
+                processedCount++;
+                return;
+            }
+
+            // Read and preview
             const reader = new FileReader();
             reader.onload = function(e) {
-                addNewImagePreview(fileIndex, file, e.target.result);
+                console.log('File loaded:', file.name);
+
+                const imageData = {
+                    file: file,
+                    url: e.target.result,
+                    isPrimary: uploadedFiles.length === 0 && existingPhotos.length === 0, // First new image is primary if no existing primary
+                    caption: ''
+                };
+
+                uploadedFiles.push(imageData);
+                processedCount++;
+
+                // Render after all files processed
+                if (processedCount === filesToProcess.length) {
+                    renderImagePreview();
+                    showNotification(`${uploadedFiles.length} new image(s) added`, 'success');
+                }
             };
+
+            reader.onerror = function(error) {
+                console.error('Error reading file:', error);
+                showNotification(`Error reading ${file.name}`, 'error');
+                processedCount++;
+            };
+
             reader.readAsDataURL(file);
         });
-
-        updateImageValidation();
     }
 
-    function addNewImagePreview(fileIndex, file, dataUrl) {
-        const isPrimary = fileIndex === state.primaryImageIndex && state.existingImages.length === 0;
+    function renderImagePreview() {
+        const $container = $('#uploaded-images-preview');
         
-        const previewHtml = `
-            <div class="uploaded-image-item" data-file-index="${fileIndex}" data-file-type="new">
-                ${isPrimary ? '<span class="primary-badge">Primary</span>' : ''}
-                <img src="${dataUrl}" alt="Preview" class="image-preview">
-                <div class="image-info">
-                    <span class="image-name">${truncateFileName(file.name, 20)}</span>
-                    <span class="image-size">${formatFileSize(file.size)}</span>
+        // Add new uploaded images to the container
+        uploadedFiles.forEach((image, index) => {
+            const $preview = $(`
+                <div class="image-preview-item" data-file-index="${index}" draggable="true">
+                    <img src="${image.url}" alt="Preview ${index + 1}">
+                    <div class="drag-handle" title="Drag to reorder">
+                        <i class="fas fa-grip-vertical"></i>
+                    </div>
+                    <button type="button" class="remove-image" data-type="new" data-index="${index}" title="Remove image">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    ${image.isPrimary ?
+                        '<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>' :
+                        `<button type="button" class="set-primary" data-type="new" data-index="${index}">Set as Primary</button>`
+                    }
+                    <div class="image-overlay">
+                        <input type="text" class="caption-input" data-type="new" data-index="${index}"
+                               placeholder="Add caption (optional)" value="${image.caption}">
+                    </div>
                 </div>
-                <div class="image-actions">
-                    ${!isPrimary ? `<button type="button" class="btn-secondary btn-sm set-primary" data-type="new" data-index="${fileIndex}">Set as Primary</button>` : ''}
-                    <button type="button" class="btn-danger btn-sm remove-image" data-type="new" data-index="${fileIndex}">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#uploaded-images-preview').append(previewHtml);
+            `);
+
+            $container.append($preview);
+        });
+
+        // Add event handlers for new images
+        $('.remove-image[data-type="new"]').off('click').on('click', function(e) {
+            e.stopPropagation();
+            const index = $(this).data('index');
+            removeNewImage(index);
+        });
+
+        $('.set-primary[data-type="new"]').off('click').on('click', function(e) {
+            e.stopPropagation();
+            const index = $(this).data('index');
+            setPrimaryNewImage(index);
+        });
+
+        $('.caption-input[data-type="new"]').off('change').on('change', function() {
+            const index = $(this).data('index');
+            uploadedFiles[index].caption = $(this).val();
+        });
     }
 
-    function addExistingImagePreview(photo, photoIndex) {
-        const isPrimary = photo.isPrimary;
-        
-        const previewHtml = `
-            <div class="uploaded-image-item" data-photo-index="${photoIndex}" data-file-type="existing">
-                ${isPrimary ? '<span class="primary-badge">Primary</span>' : ''}
-                <img src="${photo.photoUrl}" alt="Existing Image" class="image-preview">
-                <div class="image-info">
-                    <span class="image-name">Image ${photoIndex + 1}</span>
-                    <span class="image-date">${formatDate(photo.uploadedAt)}</span>
-                </div>
-                <div class="image-actions">
-                    ${!isPrimary ? `<button type="button" class="btn-secondary btn-sm set-primary" data-type="existing" data-index="${photoIndex}">Set as Primary</button>` : ''}
-                    <button type="button" class="btn-danger btn-sm remove-image" data-type="existing" data-index="${photoIndex}">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#uploaded-images-preview').append(previewHtml);
-    }
-
-    function removeExistingImage(photoIndex) {
-        const photo = state.existingImages[photoIndex];
+    function removeExistingImage(index) {
+        const photo = existingPhotos[index];
         if (photo) {
-            state.removedImageIds.push(photo.id);
-            state.existingImages.splice(photoIndex, 1);
-            
-            $(`.uploaded-image-item[data-photo-index="${photoIndex}"][data-file-type="existing"]`).remove();
-            
-            updateExistingImageIndices();
+            removedPhotoIds.push(photo.id);
+            $(`.image-preview-item[data-photo-index="${index}"][data-file-type="existing"]`).remove();
+            showNotification('Existing image marked for removal', 'info');
         }
     }
 
-    function removeNewImage(fileIndex) {
-        state.uploadedFiles.splice(fileIndex, 1);
-        
-        $(`.uploaded-image-item[data-file-index="${fileIndex}"][data-file-type="new"]`).remove();
-        
-        updateNewImageIndices();
+    function removeNewImage(index) {
+        uploadedFiles.splice(index, 1);
+        $(`.image-preview-item[data-file-index="${index}"][data-type="new"]`).remove();
+        showNotification('New image removed', 'info');
     }
 
-    function setPrimaryImage(dataType, dataIndex) {
-        if (dataType === 'existing') {
-            state.existingImages.forEach((photo, index) => {
-                photo.isPrimary = index === dataIndex;
-            });
-        } else {
-            state.primaryImageIndex = dataIndex;
+    function setPrimaryExistingImage(index) {
+        // Remove primary from all existing
+        existingPhotos.forEach(photo => photo.isPrimary = false);
+        // Set this one as primary
+        existingPhotos[index].isPrimary = true;
+        
+        // Update UI
+        $('.image-preview-item').find('.primary-badge, .set-primary').remove();
+        const $item = $(`.image-preview-item[data-photo-index="${index}"][data-file-type="existing"]`);
+        $item.append('<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>');
+        showNotification('Primary image updated', 'success');
+    }
+
+    function setPrimaryNewImage(index) {
+        // Remove primary from all new
+        uploadedFiles.forEach((img, i) => img.isPrimary = (i === index));
+        
+        // Update UI
+        $('.image-preview-item[data-type="new"]').find('.primary-badge, .set-primary').remove();
+        const $item = $(`.image-preview-item[data-file-index="${index}"][data-type="new"]`);
+        $item.append('<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>');
+        $item.find('.set-primary').remove();
+        showNotification('Primary image updated', 'success');
+    }
+
+    // Tags Input
+    function setupTagsInput() {
+        $('#tagsInput').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tag = $(this).val().trim().toLowerCase();
+
+                if (tag && !tags.includes(tag)) {
+                    if (tags.length >= 20) {
+                        showNotification('Maximum 20 tags allowed', 'warning');
+                        return;
+                    }
+                    tags.push(tag);
+                    renderTags();
+                    $(this).val('');
+                    showNotification('Tag added', 'success');
+                }
+            }
+        });
+    }
+
+    function renderTags() {
+        const $container = $('#tagsContainer');
+        $container.empty();
+
+        if (tags.length === 0) {
+            return;
         }
-        
-        rebuildImagePreviews();
-    }
 
-    function rebuildImagePreviews() {
-        $('#uploaded-images-preview').empty();
-        
-        state.existingImages.forEach((photo, index) => {
-            addExistingImagePreview(photo, index);
-        });
-        
-        state.uploadedFiles.forEach((file, index) => {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                addNewImagePreview(index, file, e.target.result);
-            };
-            reader.readAsDataURL(file);
-        });
-    }
+        tags.forEach((tag, index) => {
+            const $tag = $(`
+                <div class="tag-item">
+                    <span>${tag}</span>
+                    <button type="button" data-index="${index}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `);
 
-    function updateExistingImageIndices() {
-        $('.uploaded-image-item[data-file-type="existing"]').each(function(index) {
-            $(this).attr('data-photo-index', index);
-            $(this).find('.remove-image, .set-primary').attr('data-index', index);
+            $container.append($tag);
+        });
+
+        // Remove tag
+        $('.tag-item button').off('click').on('click', function() {
+            const index = $(this).data('index');
+            tags.splice(index, 1);
+            renderTags();
+            showNotification('Tag removed', 'info');
         });
     }
 
-    function updateNewImageIndices() {
-        $('.uploaded-image-item[data-file-type="new"]').each(function(index) {
-            $(this).attr('data-file-index', index);
-            $(this).find('.remove-image, .set-primary').attr('data-index', index);
-        });
-    }
-
-    function updateImageValidation() {
-        const uploadArea = $('#image-upload-area');
-        const totalImages = state.existingImages.length + state.uploadedFiles.length - state.removedImageIds.length;
-        
-        if (totalImages > 0) {
-            uploadArea.removeClass('has-error');
-        }
-    }
-
-    // ========== TICKET MANAGEMENT ==========
+    // Ticket Management
     function setupTicketManagement() {
-        $('#add-ticket-btn').on('click', addTicket);
-        $(document).on('click', '.remove-ticket', function() {
-            removeTicket($(this).closest('.package-item'));
-        });
+        $('#addTicketBtn').on('click', addTicket);
     }
 
     function addTicket() {
-        const ticketIndex = state.ticketIndex;
-        
+        const ticketIndex = window.ticketIndex;
+
         const ticketHtml = `
-            <div class="package-item" data-ticket-index="${ticketIndex}">
-                <div class="package-header">
-                    <h4>Ticket Type #${ticketIndex + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-ticket">Remove</button>
+            <div class="dynamic-item" data-ticket-index="${ticketIndex}">
+                <div class="dynamic-item-header">
+                    <span class="dynamic-item-number">Ticket Type #${ticketIndex + 1}</span>
+                    <button type="button" class="btn-remove-item" data-index="${ticketIndex}">
+                        <i class="fas fa-trash"></i>
+                    </button>
                 </div>
-                
-                <div class="form-row">
+
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Ticket Type *</label>
-                        <input type="text" name="tickets[${ticketIndex}][ticketType]" class="form-control ticket-type" 
+                        <input type="text" name="tickets[${ticketIndex}][ticketType]" class="form-control ticket-type"
                                placeholder="e.g., 3-Day Pass, VIP Pass" required>
                     </div>
                     <div class="form-group">
                         <label>Price (NAD) *</label>
-                        <input type="number" name="tickets[${ticketIndex}][price]" class="form-control ticket-price" 
+                        <input type="number" name="tickets[${ticketIndex}][price]" class="form-control ticket-price"
                                min="0" step="0.01" placeholder="e.g., 350.00" required>
                     </div>
                 </div>
-                
-                <div class="form-row">
+
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Age Group *</label>
                         <select name="tickets[${ticketIndex}][ageGroup]" class="form-control ticket-age-group" required>
@@ -412,925 +611,673 @@ $(document).ready(function() {
                         </select>
                     </div>
                 </div>
-                
-                <div class="form-group">
+
+                <div class="form-group full-width">
                     <label>Ticket Description *</label>
-                    <textarea name="tickets[${ticketIndex}][description]" class="form-control ticket-description" 
+                    <textarea name="tickets[${ticketIndex}][description]" class="form-control ticket-description"
                               rows="2" placeholder="e.g., Access to all stages and activities" required></textarea>
                 </div>
             </div>
         `;
-        
+
         $('#tickets-section').append(ticketHtml);
-        state.ticketIndex++;
-        
-        updateTicketRemoveButtons();
-    }
+        window.ticketIndex++;
 
-    function addTicketWithData(ticket, index) {
-        const ticketHtml = `
-            <div class="package-item" data-ticket-index="${index}">
-                <input type="hidden" name="tickets[${index}][id]" value="${ticket.id || ''}">
-                <div class="package-header">
-                    <h4>Ticket Type #${index + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-ticket" 
-                            ${index === 0 ? 'style="display: none;"' : ''}>Remove</button>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Ticket Type *</label>
-                        <input type="text" name="tickets[${index}][ticketType]" class="form-control ticket-type" 
-                               value="${ticket.ticketType || ''}" placeholder="e.g., 3-Day Pass, VIP Pass" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Price (NAD) *</label>
-                        <input type="number" name="tickets[${index}][price]" class="form-control ticket-price" 
-                               min="0" step="0.01" value="${ticket.price || ''}" placeholder="e.g., 350.00" required>
-                    </div>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Age Group *</label>
-                        <select name="tickets[${index}][ageGroup]" class="form-control ticket-age-group" required>
-                            <option value="all" ${ticket.ageGroup === 'all' ? 'selected' : ''}>All Ages</option>
-                            <option value="adults" ${ticket.ageGroup === 'adults' ? 'selected' : ''}>Adults Only</option>
-                            <option value="children" ${ticket.ageGroup === 'children' ? 'selected' : ''}>Children Only</option>
-                            <option value="seniors" ${ticket.ageGroup === 'seniors' ? 'selected' : ''}>Seniors Only</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Status</label>
-                        <select name="tickets[${index}][isActive]" class="form-control">
-                            <option value="true" ${ticket.isActive ? 'selected' : ''}>Active</option>
-                            <option value="false" ${!ticket.isActive ? 'selected' : ''}>Inactive</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Ticket Description *</label>
-                    <textarea name="tickets[${index}][description]" class="form-control ticket-description" 
-                              rows="2" placeholder="e.g., Access to all stages and activities" required>${ticket.description || ''}</textarea>
-                </div>
-            </div>
-        `;
-        
-        $('#tickets-section').append(ticketHtml);
-        state.ticketIndex = index + 1;
-    }
-
-    function removeTicket($ticketItem) {
-        const ticketCount = $('#tickets-section .package-item').length;
-        
-        if (ticketCount <= 1) {
-            showNotification('warning', 'At least one ticket type is required');
-            return;
-        }
-        
-        $ticketItem.remove();
-        updateTicketNumbers();
-        updateTicketRemoveButtons();
-    }
-
-    function updateTicketNumbers() {
-        $('#tickets-section .package-item').each(function(index) {
-            $(this).attr('data-ticket-index', index);
-            $(this).find('h4').text(`Ticket Type #${index + 1}`);
-            
-            $(this).find('input, select, textarea').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('tickets[')) {
-                    const newName = name.replace(/tickets\[\d+\]/, `tickets[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
+        // Remove item
+        $(`.dynamic-item[data-ticket-index="${ticketIndex}"] .btn-remove-item`).off('click').on('click', function() {
+            const index = $(this).data('index');
+            removeTicket(index);
         });
-        
-        state.ticketIndex = $('#tickets-section .package-item').length;
+
+        showNotification('Ticket type added', 'success');
     }
 
-    function updateTicketRemoveButtons() {
-        const ticketCount = $('#tickets-section .package-item').length;
-        
-        if (ticketCount <= 1) {
-            $('.remove-ticket').hide();
-        } else {
-            $('.remove-ticket').show();
-        }
+    function removeTicket(index) {
+        $(`.dynamic-item[data-ticket-index="${index}"]`).remove();
+        showNotification('Ticket type removed', 'info');
     }
 
-    // ========== AGENDA MANAGEMENT ==========
+    // Agenda Management
     function setupAgendaManagement() {
-        $('#add-agenda-btn').on('click', addAgenda);
-        $(document).on('click', '.remove-agenda', function() {
-            removeAgenda($(this).closest('.agenda-item-form'));
-        });
+        $('#addAgendaBtn').on('click', addAgendaItem);
     }
 
-    function addAgenda() {
-        const agendaIndex = state.agendaIndex;
-        
+    function addAgendaItem() {
+        const agendaIndex = window.agendaIndex;
+
         const agendaHtml = `
-            <div class="agenda-item-form" data-agenda-index="${agendaIndex}">
-                <div class="package-header">
-                    <h4>Agenda Item #${agendaIndex + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-agenda">Remove</button>
+            <div class="dynamic-item" data-agenda-index="${agendaIndex}">
+                <div class="dynamic-item-header">
+                    <span class="dynamic-item-number">Agenda Item #${agendaIndex + 1}</span>
+                    <button type="button" class="btn-remove-item" data-index="${agendaIndex}">
+                        <i class="fas fa-trash"></i>
+                    </button>
                 </div>
-                
-                <div class="form-row">
+
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Time *</label>
-                        <input type="time" name="agenda[${agendaIndex}][agendaTime]" class="form-control" required>
+                        <input type="time" name="agenda[${agendaIndex}][agendaTime]" class="form-control"
+                               required>
                     </div>
                     <div class="form-group">
                         <label>Location *</label>
-                        <input type="text" name="agenda[${agendaIndex}][location]" class="form-control" 
+                        <input type="text" name="agenda[${agendaIndex}][location]" class="form-control"
                                placeholder="e.g., Main Stage, Food Court" required>
                     </div>
                 </div>
-                
-                <div class="form-group">
+
+                <div class="form-group full-width">
                     <label>Description *</label>
-                    <textarea name="agenda[${agendaIndex}][description]" class="form-control" rows="2" 
+                    <textarea name="agenda[${agendaIndex}][description]" class="form-control" rows="2"
                               placeholder="e.g., Main Stage Opening Performance" required></textarea>
                 </div>
-                
-                <div class="form-group">
+
+                <div class="form-group full-width">
                     <label>Speaker/Performer (Optional)</label>
-                    <input type="text" name="agenda[${agendaIndex}][speaker]" class="form-control" 
+                    <input type="text" name="agenda[${agendaIndex}][speaker]" class="form-control"
                            placeholder="e.g., The Namibian Band">
                 </div>
             </div>
         `;
-        
+
         $('#agenda-section').append(agendaHtml);
-        state.agendaIndex++;
-        
-        updateAgendaRemoveButtons();
-    }
+        window.agendaIndex++;
 
-    function addAgendaItemWithData(agendaItem, index) {
-        const agendaHtml = `
-            <div class="agenda-item-form" data-agenda-index="${index}">
-                <input type="hidden" name="agenda[${index}][id]" value="${agendaItem.id || ''}">
-                <div class="package-header">
-                    <h4>Agenda Item #${index + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-agenda" 
-                            ${index === 0 ? 'style="display: none;"' : ''}>Remove</button>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Time *</label>
-                        <input type="time" name="agenda[${index}][agendaTime]" class="form-control" 
-                               value="${agendaItem.agendaTime || ''}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Location *</label>
-                        <input type="text" name="agenda[${index}][location]" class="form-control" 
-                               value="${agendaItem.location || ''}" placeholder="e.g., Main Stage, Food Court" required>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Description *</label>
-                    <textarea name="agenda[${index}][description]" class="form-control" rows="2" 
-                              placeholder="e.g., Main Stage Opening Performance" required>${agendaItem.description || ''}</textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label>Speaker/Performer (Optional)</label>
-                    <input type="text" name="agenda[${index}][speaker]" class="form-control" 
-                           value="${agendaItem.speaker || ''}" placeholder="e.g., The Namibian Band">
-                </div>
-            </div>
-        `;
-        
-        $('#agenda-section').append(agendaHtml);
-        state.agendaIndex = index + 1;
-    }
-
-    function removeAgenda($agendaItem) {
-        const agendaCount = $('#agenda-section .agenda-item-form').length;
-        
-        if (agendaCount <= 1) {
-            showNotification('warning', 'At least one agenda item is required');
-            return;
-        }
-        
-        $agendaItem.remove();
-        updateAgendaNumbers();
-        updateAgendaRemoveButtons();
-    }
-
-    function updateAgendaNumbers() {
-        $('#agenda-section .agenda-item-form').each(function(index) {
-            $(this).attr('data-agenda-index', index);
-            $(this).find('h4').text(`Agenda Item #${index + 1}`);
-            
-            $(this).find('input, select, textarea').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('agenda[')) {
-                    const newName = name.replace(/agenda\[\d+\]/, `agenda[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
+        // Remove item
+        $(`.dynamic-item[data-agenda-index="${agendaIndex}"] .btn-remove-item`).off('click').on('click', function() {
+            const index = $(this).data('index');
+            removeAgendaItem(index);
         });
-        
-        state.agendaIndex = $('#agenda-section .agenda-item-form').length;
+
+        showNotification('Agenda item added', 'success');
     }
 
-    function updateAgendaRemoveButtons() {
-        const agendaCount = $('#agenda-section .agenda-item-form').length;
-        
-        if (agendaCount <= 1) {
-            $('.remove-agenda').hide();
-        } else {
-            $('.remove-agenda').show();
-        }
+    function removeAgendaItem(index) {
+        $(`.dynamic-item[data-agenda-index="${index}"]`).remove();
+        showNotification('Agenda item removed', 'info');
     }
 
-    // ========== SPONSOR MANAGEMENT ==========
+    // Sponsor Management
     function setupSponsorManagement() {
-        $('#add-sponsor-btn').on('click', addSponsor);
-        $(document).on('click', '.remove-sponsor', function() {
-            removeSponsor($(this).closest('.service-item'));
-        });
+        $('#addSponsorBtn').on('click', addSponsor);
     }
 
     function addSponsor() {
-        const sponsorIndex = state.sponsorIndex;
-        
+        const sponsorIndex = window.sponsorIndex;
+
         const sponsorHtml = `
-            <div class="service-item" data-sponsor-index="${sponsorIndex}">
-                <div class="form-row">
+            <div class="dynamic-item" data-sponsor-index="${sponsorIndex}">
+                <div class="dynamic-item-header">
+                    <span class="dynamic-item-number">Sponsor #${sponsorIndex + 1}</span>
+                    <button type="button" class="btn-remove-item" data-index="${sponsorIndex}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Company Name</label>
-                        <input type="text" name="sponsors[${sponsorIndex}][companyName]" class="form-control" 
+                        <input type="text" name="sponsors[${sponsorIndex}][companyName]" class="form-control"
                                placeholder="e.g., Namibia Breweries">
                     </div>
                     <div class="form-group">
                         <label>Website</label>
-                        <input type="url" name="sponsors[${sponsorIndex}][website]" class="form-control" 
+                        <input type="url" name="sponsors[${sponsorIndex}][website]" class="form-control"
                                placeholder="e.g., www.company.com">
                     </div>
-                    <button type="button" class="btn-danger btn-sm remove-sponsor">Remove</button>
                 </div>
             </div>
         `;
-        
+
         $('#sponsors-section').append(sponsorHtml);
-        state.sponsorIndex++;
-        
-        updateSponsorRemoveButtons();
-    }
+        window.sponsorIndex++;
 
-    function addSponsorWithData(sponsor, index) {
-        const sponsorHtml = `
-            <div class="service-item" data-sponsor-index="${index}">
-                <input type="hidden" name="sponsors[${index}][id]" value="${sponsor.id || ''}">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Company Name</label>
-                        <input type="text" name="sponsors[${index}][companyName]" class="form-control" 
-                               value="${sponsor.companyName || ''}" placeholder="e.g., Namibia Breweries">
-                    </div>
-                    <div class="form-group">
-                        <label>Website</label>
-                        <input type="url" name="sponsors[${index}][website]" class="form-control" 
-                               value="${sponsor.website || ''}" placeholder="e.g., www.company.com">
-                    </div>
-                    <button type="button" class="btn-danger btn-sm remove-sponsor" 
-                            ${index === 0 ? 'style="display: none;"' : ''}>Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#sponsors-section').append(sponsorHtml);
-        state.sponsorIndex = index + 1;
-    }
-
-    function removeSponsor($sponsorItem) {
-        $sponsorItem.remove();
-        updateSponsorNumbers();
-        updateSponsorRemoveButtons();
-    }
-
-    function updateSponsorNumbers() {
-        $('#sponsors-section .service-item').each(function(index) {
-            $(this).attr('data-sponsor-index', index);
-            
-            $(this).find('input').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('sponsors[')) {
-                    const newName = name.replace(/sponsors\[\d+\]/, `sponsors[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
+        // Remove item
+        $(`.dynamic-item[data-sponsor-index="${sponsorIndex}"] .btn-remove-item`).off('click').on('click', function() {
+            const index = $(this).data('index');
+            removeSponsor(index);
         });
-        
-        state.sponsorIndex = $('#sponsors-section .service-item').length;
+
+        showNotification('Sponsor added', 'success');
     }
 
-    function updateSponsorRemoveButtons() {
-        const sponsorCount = $('#sponsors-section .service-item').length;
-        
-        if (sponsorCount <= 1) {
-            $('.remove-sponsor').hide();
-        } else {
-            $('.remove-sponsor').show();
-        }
+    function removeSponsor(index) {
+        $(`.dynamic-item[data-sponsor-index="${index}"]`).remove();
+        showNotification('Sponsor removed', 'info');
     }
 
-    // ========== SERVICE MANAGEMENT ==========
+    // Service Management
     function setupServiceManagement() {
-        $('#add-service-btn').on('click', addService);
-        $(document).on('click', '.remove-service', function() {
-            removeService($(this).closest('.service-item'));
-        });
+        $('#addServiceBtn').on('click', addService);
     }
 
     function addService() {
-        const serviceIndex = state.serviceIndex;
-        
+        const serviceIndex = window.serviceIndex;
+
         const serviceHtml = `
-            <div class="service-item" data-service-index="${serviceIndex}">
-                <div class="form-row">
+            <div class="dynamic-item" data-service-index="${serviceIndex}">
+                <div class="dynamic-item-header">
+                    <span class="dynamic-item-number">Service #${serviceIndex + 1}</span>
+                    <button type="button" class="btn-remove-item" data-index="${serviceIndex}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Service/Amenity Name</label>
-                        <input type="text" name="services[${serviceIndex}][name]" class="form-control" 
-                               placeholder="e.g., Food Vendors, Parking">
+                        <input type="text" name="services[${serviceIndex}][name]" class="form-control"
+                               placeholder="e.g., Transportation">
                     </div>
                     <div class="form-group">
                         <label>Description</label>
-                        <input type="text" name="services[${serviceIndex}][description]" class="form-control" 
-                               placeholder="e.g., Multiple food options available">
+                        <input type="text" name="services[${serviceIndex}][description]" class="form-control"
+                               placeholder="e.g., 4x4 vehicles included">
                     </div>
-                    <button type="button" class="btn-danger btn-sm remove-service">Remove</button>
                 </div>
             </div>
         `;
-        
+
         $('#services-section').append(serviceHtml);
-        state.serviceIndex++;
-        
-        updateServiceRemoveButtons();
-    }
+        window.serviceIndex++;
 
-    function addServiceWithData(service, index) {
-        const serviceHtml = `
-            <div class="service-item" data-service-index="${index}">
-                <input type="hidden" name="services[${index}][id]" value="${service.id || ''}">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Service/Amenity Name</label>
-                        <input type="text" name="services[${index}][name]" class="form-control" 
-                               value="${service.name || ''}" placeholder="e.g., Food Vendors, Parking">
-                    </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" name="services[${index}][description]" class="form-control" 
-                               value="${service.description || ''}" placeholder="e.g., Multiple food options available">
-                    </div>
-                    <button type="button" class="btn-danger btn-sm remove-service" 
-                            ${index === 0 ? 'style="display: none;"' : ''}>Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#services-section').append(serviceHtml);
-        state.serviceIndex = index + 1;
-    }
-
-    function removeService($serviceItem) {
-        $serviceItem.remove();
-        updateServiceNumbers();
-        updateServiceRemoveButtons();
-    }
-
-    function updateServiceNumbers() {
-        $('#services-section .service-item').each(function(index) {
-            $(this).attr('data-service-index', index);
-            
-            $(this).find('input').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('services[')) {
-                    const newName = name.replace(/services\[\d+\]/, `services[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
-        });
-        
-        state.serviceIndex = $('#services-section .service-item').length;
-    }
-
-    function updateServiceRemoveButtons() {
-        const serviceCount = $('#services-section .service-item').length;
-        
-        if (serviceCount <= 1) {
-            $('.remove-service').hide();
-        } else {
-            $('.remove-service').show();
-        }
-    }
-
-    // ========== DATE VALIDATION ==========
-    function setupDateValidation() {
-        $('#event-start-date, #event-end-date').on('change', function() {
-            validateDates();
-        });
-    }
-
-    function validateDates() {
-        const startDate = $('#event-start-date').val();
-        const endDate = $('#event-end-date').val();
-        
-        if (startDate && endDate) {
-            const start = new Date(startDate);
-            const end = new Date(endDate);
-            
-            if (end < start) {
-                showNotification('error', 'End date cannot be before start date');
-                $('#event-end-date').val('');
-                $('#event-end-date').addClass('input-error');
-            } else {
-                $('#event-end-date').removeClass('input-error');
-            }
-        }
-    }
-
-    // ========== FORM VALIDATION ==========
-    function setupFormValidation() {
-        $(document).on('input', '.ticket-price', function() {
-            const value = parseFloat($(this).val());
-            if (value < 0) {
-                $(this).val('');
-                showNotification('error', 'Price cannot be negative');
-            }
+        // Remove item
+        $(`.dynamic-item[data-service-index="${serviceIndex}"] .btn-remove-item`).off('click').on('click', function() {
+            const index = $(this).data('index');
+            removeService(index);
         });
 
-        $('#event-latitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -90 || value > 90)) {
-                $(this).val('');
-                showNotification('error', 'Latitude must be between -90 and 90');
-            }
-        });
-
-        $('#event-longitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -180 || value > 180)) {
-                $(this).val('');
-                showNotification('error', 'Longitude must be between -180 and 180');
-            }
-        });
+        showNotification('Service added', 'success');
     }
 
-    function validateForm() {
-        let isValid = true;
-        const errors = [];
-
-        // Validate basic information
-        const requiredFields = [
-            { selector: '#event-title', name: 'Event Title' },
-            { selector: '#event-category', name: 'Category' },
-            { selector: '#event-description', name: 'Description' },
-            { selector: '#event-organizer', name: 'Organizer Name' },
-            { selector: '#event-location', name: 'Location Name' },
-            { selector: '#event-address', name: 'Address' },
-            { selector: '#event-city', name: 'City' },
-            { selector: '#event-country', name: 'Country' },
-            { selector: '#event-start-date', name: 'Start Date' },
-            { selector: '#event-end-date', name: 'End Date' },
-            { selector: '#event-start-time', name: 'Start Time' },
-            { selector: '#event-end-time', name: 'End Time' },
-            { selector: '#company-name', name: 'Company Name' },
-            { selector: '#company-email', name: 'Contact Email' },
-            { selector: '#company-phone', name: 'Contact Phone' }
-        ];
-
-        requiredFields.forEach(field => {
-            const value = $(field.selector).val();
-            if (!value || value.trim() === '') {
-                errors.push(`${field.name} is required`);
-                $(field.selector).addClass('input-error');
-                isValid = false;
-            } else {
-                $(field.selector).removeClass('input-error');
-            }
-        });
-
-        // Validate email format
-        const email = $('#company-email').val();
-        if (email && !isValidEmail(email)) {
-            errors.push('Please enter a valid email address');
-            $('#company-email').addClass('input-error');
-            isValid = false;
-        }
-
-        // Validate dates
-        const startDate = new Date($('#event-start-date').val());
-        const endDate = new Date($('#event-end-date').val());
-        
-        if (endDate < startDate) {
-            errors.push('End date cannot be before start date');
-            $('#event-end-date').addClass('input-error');
-            isValid = false;
-        }
-
-        // Validate tickets
-        const tickets = $('#tickets-section .package-item');
-        if (tickets.length === 0) {
-            errors.push('At least one ticket type is required');
-            isValid = false;
-        } else {
-            tickets.each(function(index) {
-                const $ticket = $(this);
-                const type = $ticket.find('.ticket-type').val();
-                const price = $ticket.find('.ticket-price').val();
-                const ageGroup = $ticket.find('.ticket-age-group').val();
-                const description = $ticket.find('.ticket-description').val();
-                
-                if (!type || type.trim() === '') {
-                    errors.push(`Ticket #${index + 1}: Ticket type is required`);
-                    $ticket.find('.ticket-type').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!price || parseFloat(price) <= 0) {
-                    errors.push(`Ticket #${index + 1}: Valid price is required`);
-                    $ticket.find('.ticket-price').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!ageGroup) {
-                    errors.push(`Ticket #${index + 1}: Age group is required`);
-                    $ticket.find('.ticket-age-group').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!description || description.trim() === '') {
-                    errors.push(`Ticket #${index + 1}: Description is required`);
-                    $ticket.find('.ticket-description').addClass('input-error');
-                    isValid = false;
-                }
-            });
-        }
-
-        // Validate agenda
-        const agendaItems = $('#agenda-section .agenda-item-form');
-        if (agendaItems.length === 0) {
-            errors.push('At least one agenda item is required');
-            isValid = false;
-        } else {
-            agendaItems.each(function(index) {
-                const $agenda = $(this);
-                const time = $agenda.find('input[name*="[agendaTime]"]').val();
-                const location = $agenda.find('input[name*="[location]"]').val();
-                const description = $agenda.find('textarea[name*="[description]"]').val();
-                
-                if (!time) {
-                    errors.push(`Agenda Item #${index + 1}: Time is required`);
-                    $agenda.find('input[name*="[agendaTime]"]').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!location || location.trim() === '') {
-                    errors.push(`Agenda Item #${index + 1}: Location is required`);
-                    $agenda.find('input[name*="[location]"]').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!description || description.trim() === '') {
-                    errors.push(`Agenda Item #${index + 1}: Description is required`);
-                    $agenda.find('textarea[name*="[description]"]').addClass('input-error');
-                    isValid = false;
-                }
-            });
-        }
-
-        // Validate images (must have at least one image after removals)
-        const totalImages = state.existingImages.length + state.uploadedFiles.length - state.removedImageIds.length;
-        if (totalImages === 0) {
-            errors.push('At least one image is required');
-            $('#image-upload-area').addClass('has-error');
-            isValid = false;
-        }
-
-        if (!isValid) {
-            const firstError = $('.input-error, .has-error').first();
-            if (firstError.length) {
-                $('html, body').animate({
-                    scrollTop: firstError.offset().top - 100
-                }, 500);
-            }
-            
-            showNotification('error', 'Please fix the following errors:\n\n' + errors.join('\n'));
-        }
-
-        return isValid;
+    function removeService(index) {
+        $(`.dynamic-item[data-service-index="${index}"]`).remove();
+        showNotification('Service removed', 'info');
     }
 
-    // ========== EVENT LISTENERS ==========
-    function setupEventListeners() {
-        $('#add-event-form').on('submit', function(e) {
-            e.preventDefault();
-            submitEvent();
-        });
+    // Form Submission
+    function handleSubmit(e) {
+        e.preventDefault();
 
-        $('#delete-event-btn').on('click', function() {
-            if (confirm('Are you sure you want to delete this event? This action cannot be undone.')) {
-                deleteEvent();
-            }
-        });
+        console.log('Form submitted');
 
-        $(document).on('input change', '.input-error', function() {
-            $(this).removeClass('input-error');
-        });
-    }
-
-    // ========== FORM SUBMISSION ==========
-    function submitEvent() {
-        if (!validateForm()) {
-            return;
+        // Final validation
+        if (!validateAllSteps()) {
+            return false;
         }
 
-        const formData = new FormData();
-        
-        // Add basic information
-        formData.append('title', $('#event-title').val().trim());
-        formData.append('categoryId', $('#event-category').val());
-        formData.append('description', $('#event-description').val().trim());
-        formData.append('theme', $('#event-theme').val().trim());
-        formData.append('ageRestriction', $('#event-age-restriction').val().trim());
-        formData.append('dressCode', $('#event-dress-code').val().trim());
-        formData.append('organizer', $('#event-organizer').val().trim());
-        
-        // Add location information
-        formData.append('locationName', $('#event-location').val().trim());
-        formData.append('address', $('#event-address').val().trim());
-        formData.append('city', $('#event-city').val().trim());
-        formData.append('stateProvince', $('#event-state').val().trim());
-        formData.append('country', $('#event-country').val().trim());
-        formData.append('postalCode', $('#event-postal-code').val().trim());
-        
+        // Prepare form data
+        const formDataToSend = new FormData();
+
+        // Basic info
+        const eventId = window.location.pathname.split('/').pop();
+        formDataToSend.append('id', eventId);
+        formDataToSend.append('title', $('#event-title').val().trim());
+        formDataToSend.append('categoryId', $('#event-category').val());
+        formDataToSend.append('description', $('#event-description').val().trim());
+        formDataToSend.append('longDescription', $('#event-long-description').val().trim());
+        formDataToSend.append('theme', $('#event-theme').val().trim());
+        formDataToSend.append('ageRestriction', $('#event-age-restriction').val().trim());
+        formDataToSend.append('dressCode', $('#event-dress-code').val().trim());
+        formDataToSend.append('status', $('#event-status').val());
+        formDataToSend.append('featured', $('#event-featured').is(':checked') ? 1 : 0);
+
+        // Generate slug from title
+        const slug = $('#event-title').val().trim().toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        formDataToSend.append('slug', slug);
+
+        // Location info
+        formDataToSend.append('locationName', $('#event-location').val().trim());
+        formDataToSend.append('address', $('#event-address').val().trim());
+        formDataToSend.append('city', $('#event-city').val().trim());
+        formDataToSend.append('stateProvince', $('#event-state').val().trim());
+        formDataToSend.append('country', $('#event-country').val().trim());
+        formDataToSend.append('postalCode', $('#event-postal-code').val().trim());
+
         const latitude = $('#event-latitude').val();
         const longitude = $('#event-longitude').val();
-        if (latitude) formData.append('latitude', latitude);
-        if (longitude) formData.append('longitude', longitude);
-        
-        // Add date and time information
-        formData.append('startingDate', $('#event-start-date').val());
-        formData.append('endingDate', $('#event-end-date').val());
-        formData.append('startTime', $('#event-start-time').val());
-        formData.append('endTime', $('#event-end-time').val());
-        
-        // Add tickets
+        if (latitude) formDataToSend.append('latitude', latitude);
+        if (longitude) formDataToSend.append('longitude', longitude);
+
+        // Date & time
+        formDataToSend.append('startingDate', $('#event-start-date').val());
+        formDataToSend.append('endingDate', $('#event-end-date').val());
+        formDataToSend.append('startTime', $('#event-start-time').val());
+        formDataToSend.append('endTime', $('#event-end-time').val());
+        formDataToSend.append('timezone', $('#event-timezone').val());
+
+        // Capacity and tickets
+        const capacity = $('#event-capacity').val();
+        const availableTickets = $('#event-available-tickets').val();
+        if (capacity) formDataToSend.append('capacity', capacity);
+        if (availableTickets) formDataToSend.append('availableTickets', availableTickets);
+
+        // Pricing
+        const pricing = {
+            currency: 'NAD'
+        };
+        const priceGeneral = $('#price-general').val();
+        const priceVip = $('#price-vip').val();
+        const priceEarlyBird = $('#price-early-bird').val();
+
+        if (priceGeneral) pricing.general = parseFloat(priceGeneral);
+        if (priceVip) pricing.vip = parseFloat(priceVip);
+        if (priceEarlyBird) pricing.early_bird = parseFloat(priceEarlyBird);
+
+        formDataToSend.append('pricing', JSON.stringify(pricing));
+
+        // Tickets
         const tickets = [];
-        $('#tickets-section .package-item').each(function() {
-            const $ticket = $(this);
-            const ticketId = $ticket.find('input[name*="[id]"]').val();
+        $('.dynamic-item[data-ticket-index]').each(function() {
+            const index = $(this).data('ticket-index');
+            const id = $(`input[name="tickets[${index}][id]"]`).val(); // Get existing ticket ID if it exists
             const ticketData = {
-                ticketType: $ticket.find('.ticket-type').val().trim(),
-                price: parseFloat($ticket.find('.ticket-price').val()),
-                ageGroup: $ticket.find('.ticket-age-group').val(),
-                isActive: $ticket.find('select[name*="[isActive]"]').val() === 'true',
-                description: $ticket.find('.ticket-description').val().trim()
+                ticketType: $(`input[name="tickets[${index}][ticketType]"]`).val().trim(),
+                price: parseFloat($(`input[name="tickets[${index}][price]"]`).val()),
+                ageGroup: $(`select[name="tickets[${index}][ageGroup]"]`).val(),
+                isActive: $(`select[name="tickets[${index}][isActive]"]`).val() === 'true',
+                description: $(`textarea[name="tickets[${index}][description]"]`).val().trim()
             };
             
-            // Include ID if it exists (for updates)
-            if (ticketId) {
-                ticketData.id = ticketId;
+            // Include ID if it's an existing ticket
+            if (id) {
+                ticketData.id = id;
             }
             
             tickets.push(ticketData);
         });
-        formData.append('tickets', JSON.stringify(tickets));
-        
-        // Add agenda
+        formDataToSend.append('tickets', JSON.stringify(tickets));
+
+        // Agenda
         const agenda = [];
-        $('#agenda-section .agenda-item-form').each(function() {
-            const $agenda = $(this);
-            const agendaId = $agenda.find('input[name*="[id]"]').val();
+        $('.dynamic-item[data-agenda-index]').each(function() {
+            const index = $(this).data('agenda-index');
+            const id = $(`input[name="agenda[${index}][id]"]`).val(); // Get existing agenda ID if it exists
             const agendaData = {
-                agendaTime: $agenda.find('input[name*="[agendaTime]"]').val(),
-                location: $agenda.find('input[name*="[location]"]').val().trim(),
-                description: $agenda.find('textarea[name*="[description]"]').val().trim(),
-                speaker: $agenda.find('input[name*="[speaker]"]').val().trim() || null
+                agendaTime: $(`input[name="agenda[${index}][agendaTime]"]`).val(),
+                location: $(`input[name="agenda[${index}][location]"]`).val().trim(),
+                description: $(`textarea[name="agenda[${index}][description]"]`).val().trim(),
+                speaker: $(`input[name="agenda[${index}][speaker]"]`).val().trim() || null
             };
             
-            // Include ID if it exists (for updates)
-            if (agendaId) {
-                agendaData.id = agendaId;
+            // Include ID if it's an existing agenda item
+            if (id) {
+                agendaData.id = id;
             }
             
             agenda.push(agendaData);
         });
-        formData.append('agenda', JSON.stringify(agenda));
-        
-        // Add sponsors
+        formDataToSend.append('agenda', JSON.stringify(agenda));
+
+        // Tags
+        if (tags.length > 0) {
+            formDataToSend.append('tags', JSON.stringify(tags));
+        }
+
+        // Images
+        const imagesData = uploadedFiles.map((img, index) => ({
+            url: '', // Will be filled by backend after upload
+            caption: img.caption,
+            is_primary: img.isPrimary
+        }));
+        formDataToSend.append('images_data', JSON.stringify(imagesData));
+
+        // Actual image files
+        uploadedFiles.forEach((image, index) => {
+            formDataToSend.append(`image_${index}`, image.file);
+        });
+        formDataToSend.append('images_count', uploadedFiles.length);
+
+        // Removed image IDs
+        if (removedPhotoIds.length > 0) {
+            formDataToSend.append('removedPhotoIds', JSON.stringify(removedPhotoIds));
+        }
+
+        // Sponsors
         const sponsors = [];
-        $('#sponsors-section .service-item').each(function() {
-            const companyName = $(this).find('input[name*="[companyName]"]').val();
-            const website = $(this).find('input[name*="[website]"]').val();
+        $('.dynamic-item[data-sponsor-index]').each(function() {
+            const index = $(this).data('sponsor-index');
+            const id = $(`input[name="sponsors[${index}][id]"]`).val(); // Get existing sponsor ID if it exists
+            const sponsorData = {
+                companyName: $(`input[name="sponsors[${index}][companyName]"]`).val().trim(),
+                website: $(`input[name="sponsors[${index}][website]"]`).val().trim()
+            };
             
-            if (companyName && companyName.trim() !== '') {
-                const sponsorId = $(this).find('input[name*="[id]"]').val();
-                const sponsorData = {
-                    companyName: companyName.trim(),
-                    website: website.trim()
-                };
-                
-                // Include ID if it exists (for updates)
-                if (sponsorId) {
-                    sponsorData.id = sponsorId;
-                }
-                
+            // Include ID if it's an existing sponsor
+            if (id) {
+                sponsorData.id = id;
+            }
+            
+            if (sponsorData.companyName) {
                 sponsors.push(sponsorData);
             }
         });
         if (sponsors.length > 0) {
-            formData.append('sponsors', JSON.stringify(sponsors));
+            formDataToSend.append('sponsors', JSON.stringify(sponsors));
         }
-        
-        // Add services/amenities
+
+        // Services
         const services = [];
-        $('#services-section .service-item').each(function() {
-            const name = $(this).find('input[name*="[name]"]').val();
-            const description = $(this).find('input[name*="[description]"]').val();
+        $('.dynamic-item[data-service-index]').each(function() {
+            const index = $(this).data('service-index');
+            const id = $(`input[name="services[${index}][id]"]`).val(); // Get existing service ID if it exists
+            const serviceData = {
+                name: $(`input[name="services[${index}][name]"]`).val().trim(),
+                description: $(`input[name="services[${index}][description]"]`).val().trim()
+            };
             
-            if (name && name.trim() !== '') {
-                const serviceId = $(this).find('input[name*="[id]"]').val();
-                const serviceData = {
-                    name: name.trim(),
-                    description: description.trim()
-                };
-                
-                // Include ID if it exists (for updates)
-                if (serviceId) {
-                    serviceData.id = serviceId;
-                }
-                
+            // Include ID if it's an existing service
+            if (id) {
+                serviceData.id = id;
+            }
+            
+            if (serviceData.name) {
                 services.push(serviceData);
             }
         });
         if (services.length > 0) {
-            formData.append('services', JSON.stringify(services));
+            formDataToSend.append('services', JSON.stringify(services));
         }
-        
-        // Add health & security
-        formData.append('healthSecurity', $('#event-health-security').val().trim());
-        
-        // Add organizer information
-        formData.append('companyName', $('#company-name').val().trim());
-        formData.append('website', $('#company-website').val().trim());
-        formData.append('contactEmail', $('#company-email').val().trim());
-        formData.append('contactPhone', $('#company-phone').val().trim());
-        formData.append('companyDescription', $('#company-description').val().trim());
-        
-        // Add new images
-        state.uploadedFiles.forEach((file, index) => {
-            formData.append('newImages', file);
-        });
-        
-        // Add removed image IDs
-        if (state.removedImageIds.length > 0) {
-            formData.append('removedImageIds', JSON.stringify(state.removedImageIds));
+
+        // Terms & policies
+        formDataToSend.append('termsAndConditions', $('#event-terms').val().trim());
+        formDataToSend.append('cancellationPolicy', $('#event-cancellation').val().trim());
+
+        // Accessibility & transportation
+        formDataToSend.append('accessibilityInfo', $('#event-accessibility').val().trim());
+        formDataToSend.append('parkingInfo', $('#event-parking').val().trim());
+        formDataToSend.append('publicTransportInfo', $('#event-transport').val().trim());
+
+        // Safety info
+        formDataToSend.append('healthSecurity', $('#event-health-security').val().trim());
+
+        // Social media
+        const socialMedia = {};
+        const socialFacebook = $('#social-facebook').val().trim();
+        const socialInstagram = $('#social-instagram').val().trim();
+        const socialTwitter = $('#social-twitter').val().trim();
+        const socialLinkedin = $('#social-linkedin').val().trim();
+
+        if (socialFacebook) socialMedia.facebook = socialFacebook;
+        if (socialInstagram) socialMedia.instagram = socialInstagram;
+        if (socialTwitter) socialMedia.twitter = socialTwitter;
+        if (socialLinkedin) socialMedia.linkedin = socialLinkedin;
+
+        if (Object.keys(socialMedia).length > 0) {
+            formDataToSend.append('socialMedia', JSON.stringify(socialMedia));
         }
+
+        // Organizer info
+        formDataToSend.append('companyName', $('#company-name').val().trim());
+        formDataToSend.append('website', $('#company-website').val().trim());
+        formDataToSend.append('contactEmail', $('#company-email').val().trim());
+        formDataToSend.append('contactPhone', $('#company-phone').val().trim());
+        formDataToSend.append('companyDescription', $('#company-description').val().trim());
+
+        // Submit
+        submitForm(formDataToSend);
+    }
+
+    function validateAllSteps() {
+        for (let step = 1; step <= 3; step++) {
+            if (!validateStep(step)) {
+                goToStep(step);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function submitForm(formData) {
+        const eventId = window.location.pathname.split('/').pop();
         
-        // Show loading state
-        const submitBtn = $('#submit-btn');
-        const originalHtml = submitBtn.html();
-        submitBtn.html('<span class="spinner"></span> Updating Event...').prop('disabled', true);
-        
-        $('#add-event-form').find('input, select, textarea, button').prop('disabled', true);
-        
-        // Submit the form
+        $('#loadingOverlay').addClass('show');
+        $('#submitBtn').prop('disabled', true);
+
+        console.log('Submitting form to API...');
+
         $.ajax({
             url: `/api/events/${eventId}`,
-            method: 'PUT',
+            type: 'PUT',
             data: formData,
             processData: false,
             contentType: false,
             success: function(response) {
-                showNotification('success', 'Event updated successfully!');
-                
-                setTimeout(function() {
+                console.log('Success:', response);
+                $('#loadingOverlay').removeClass('show');
+                showNotification('Event updated successfully!', 'success');
+
+                // Clear draft
+                localStorage.removeItem('eventDraft');
+
+                // Redirect to event page
+                setTimeout(() => {
                     window.location.href = `/events/${eventId}`;
                 }, 1500);
             },
-            error: function(xhr, status, error) {
-                console.error('Error updating event:', error);
-                
-                let errorMessage = 'Failed to update event. Please try again.';
-                
+            error: function(xhr) {
+                console.error('Error:', xhr);
+                $('#loadingOverlay').removeClass('show');
+                $('#submitBtn').prop('disabled', false);
+
+                let error = 'An error occurred. Please try again.';
                 if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
-                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    errorMessage = 'Validation errors:\n' + 
-                        xhr.responseJSON.errors.map(e => `- ${e.message}`).join('\n');
+                    error = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        error = response.message || error;
+                    } catch (e) {
+                        console.error('Could not parse error response');
+                    }
                 }
-                
-                showNotification('error', errorMessage);
-                
-                $('#add-event-form').find('input, select, textarea, button').prop('disabled', false);
-                submitBtn.html(originalHtml).prop('disabled', false);
+
+                showNotification(error, 'error');
             }
         });
     }
 
-    // ========== DELETE EVENT ==========
     function deleteEvent() {
+        const eventId = window.location.pathname.split('/').pop();
+        
         $.ajax({
             url: `/api/events/${eventId}`,
-            method: 'DELETE',
+            type: 'DELETE',
             success: function(response) {
-                showNotification('success', 'Event deleted successfully!');
+                showNotification('Event deleted successfully!', 'success');
                 
-                setTimeout(function() {
+                // Redirect to events list
+                setTimeout(() => {
                     window.location.href = '/events';
                 }, 1500);
             },
-            error: function(xhr, status, error) {
-                console.error('Error deleting event:', error);
-                showNotification('error', 'Failed to delete event. Please try again.');
+            error: function(xhr) {
+                console.error('Error deleting event:', xhr);
+                
+                let error = 'Failed to delete event. Please try again.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    error = xhr.responseJSON.message;
+                }
+                
+                showNotification(error, 'error');
             }
         });
     }
 
-    // ========== HELPER FUNCTIONS ==========
-    function formatFileSize(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-
-    function truncateFileName(fileName, maxLength) {
-        if (fileName.length <= maxLength) return fileName;
-        
-        const extension = fileName.split('.').pop();
-        const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
-        const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 4) + '...';
-        
-        return truncatedName + '.' + extension;
-    }
-
-    function isValidEmail(email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    }
-
-    function formatDate(dateString) {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric' 
-        });
-    }
-
-    function showNotification(type, message) {
-        $('.notification').remove();
-        
-        const iconMap = {
-            success: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-            error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
-            warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
-            info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+    // Draft Management
+    function saveDraft() {
+        const draftData = {
+            step: currentStep,
+            formData: $('#editEventForm').serializeArray(),
+            tags: tags,
+            uploadedFiles: uploadedFiles,
+            removedPhotoIds: removedPhotoIds,
+            timestamp: new Date().toISOString()
         };
-        
-        const notification = $(`
-            <div class="notification notification-${type}">
-                <div class="notification-icon">${iconMap[type]}</div>
-                <div class="notification-content">
-                    <div class="notification-message">${message.replace(/\n/g, '<br>')}</div>
-                </div>
-                <button class="notification-close">&times;</button>
+
+        try {
+            localStorage.setItem('eventDraft', JSON.stringify(draftData));
+            console.log('Draft saved');
+        } catch (e) {
+            console.error('Error saving draft:', e);
+        }
+    }
+
+    function loadDraftIfExists() {
+        try {
+            const draft = localStorage.getItem('eventDraft');
+
+            if (!draft) return;
+
+            const shouldLoad = confirm('You have an unsaved draft. Would you like to continue where you left off?');
+
+            if (shouldLoad) {
+                const draftData = JSON.parse(draft);
+
+                // Restore form fields
+                draftData.formData.forEach(field => {
+                    const $field = $(`[name="${field.name}"]`);
+                    if ($field.length > 0) {
+                        if ($field.attr('type') === 'checkbox') {
+                            $field.prop('checked', field.value === '1');
+                        } else {
+                            $field.val(field.value);
+                        }
+                    }
+                });
+
+                // Restore tags
+                if (draftData.tags) {
+                    tags = draftData.tags;
+                    renderTags();
+                }
+
+                // Restore uploaded files
+                if (draftData.uploadedFiles) {
+                    uploadedFiles = draftData.uploadedFiles;
+                    renderImagePreview();
+                }
+
+                // Restore removed photo IDs
+                if (draftData.removedPhotoIds) {
+                    removedPhotoIds = draftData.removedPhotoIds;
+                }
+
+                // Restore step
+                if (draftData.step) {
+                    goToStep(draftData.step);
+                }
+
+                showNotification('Draft loaded successfully', 'success');
+            } else {
+                localStorage.removeItem('eventDraft');
+            }
+        } catch (e) {
+            console.error('Error loading draft:', e);
+            localStorage.removeItem('eventDraft');
+        }
+    }
+
+    // Notification System
+    function showNotification(message, type = 'info') {
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-exclamation-circle',
+            warning: 'fa-exclamation-triangle',
+            info: 'fa-info-circle'
+        };
+
+        const colors = {
+            success: '#17adc3',
+            error: '#ee5a52',
+            warning: '#f7b731',
+            info: '#283b89'
+        };
+
+        // Remove existing notifications
+        $('.notification').remove();
+
+        const $notification = $(`
+            <div class="notification notification-${type}" style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: white;
+                padding: 16px 24px;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                z-index: 10000;
+                animation: slideInRight 0.3s ease;
+                max-width: 400px;
+                border-left: 4px solid ${colors[type]};
+            ">
+                <i class="fas ${icons[type]}" style="color: ${colors[type]}; font-size: 20px;"></i>
+                <span style="flex: 1; color: #1a2456; font-size: 15px;">${message}</span>
+                <button onclick="$(this).parent().remove()" style="
+                    background: none;
+                    border: none;
+                    color: #8294c4;
+                    cursor: pointer;
+                    font-size: 18px;
+                    padding: 0;
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                ">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
         `);
-        
-        $('body').append(notification);
-        
-        setTimeout(() => notification.addClass('show'), 10);
-        
-        if (type === 'success' || type === 'info') {
-            setTimeout(() => {
-                notification.removeClass('show');
-                setTimeout(() => notification.remove(), 300);
-            }, 5000);
+
+        // Add animation
+        if ($('style#slideInRightAnimation').length === 0) {
+            $('<style id="slideInRightAnimation">')
+                .text('@keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }')
+                .appendTo('head');
         }
-        
-        notification.find('.notification-close').on('click', function() {
-            notification.removeClass('show');
-            setTimeout(() => notification.remove(), 300);
-        });
+
+        $('body').append($notification);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            $notification.fadeOut(300, function() {
+                $(this).remove();
+            });
+        }, 5000);
     }
+
+    // Auto-save draft every 2 minutes
+    setInterval(() => {
+        const hasContent = $('#editEventForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+            console.log('Auto-saved draft');
+        }
+    }, 120000);
+
+    // Save draft before page unload
+    $(window).on('beforeunload', function(e) {
+        const hasContent = $('#editEventForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+        }
+    });
+
+    // Initialize empty states
+    renderTags();
+    renderImagePreview();
 });

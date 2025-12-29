@@ -49,6 +49,37 @@ const attractionData = {
         postalCode: "90001",
         latitude: -24.7386,
         longitude: 15.2930,
+        // Additional location data for map component
+        fullAddress: "Namib-Naukluft National Park, Sossusvlei, ǁKaras Region, Namibia",
+        entryPoint: "Sesriem Gate - Main entrance to Namib-Naukluft Park",
+        parking: {
+            available: true,
+            type: "Free parking",
+            capacity: "200 vehicles",
+            description: "Ample parking at Sesriem entrance and within the park. 4x4 parking available near Sossusvlei pan."
+        },
+        accessibility: {
+            wheelchairAccessible: false,
+            publicTransport: "Limited - Tour operators from Windhoek and Swakopmund available",
+            walkingDistance: "Walking through sand dunes required - moderate to difficult terrain"
+        },
+        landmarks: [
+            "Sesriem Canyon - 1km from entrance",
+            "Dune 45 - Most accessible and famous dune",
+            "Big Daddy - Tallest dune at 325m",
+            "Dead Vlei - Ancient dried clay pan with dead trees"
+        ],
+        nearbyPlaces: [
+            { name: "Sesriem Campsite", distance: "5km", type: "accommodation" },
+            { name: "Desert Lodge", distance: "8km", type: "hotel" },
+            { name: "Sossusvlei Lodge", distance: "12km", type: "hotel" },
+            { name: "Sesriem Canyon", distance: "1km", type: "landmark" }
+        ],
+        distances: {
+            fromWindhoek: "350km (4.5 hours drive)",
+            fromSwakopmund: "360km (5 hours drive)",
+            fromSesriem: "65km (1.5 hours drive on gravel)"
+        },
         createdAt: "2022-01-01T00:00:00Z"
     },
     safetyRules: [
@@ -123,7 +154,12 @@ const associatedEvents = [
         title: "Desert Photography Workshop",
         image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400&q=80",
         date: "Dec 25, 2023",
+        city: "Sossusvlei",
+        country: "Namibia",
+        organizer: "Desert Adventures",
         rating: 4.7,
+        reviewCount: 45,
+        category: "Photography",
         price: "NAD 850",
         type: "event"
     },
@@ -132,7 +168,12 @@ const associatedEvents = [
         title: "Sunrise Yoga Retreat",
         image: "https://images.unsplash.com/photo-1544367563-00fcf361f2d6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400&q=80",
         date: "Jan 5, 2024",
+        city: "Sossusvlei",
+        country: "Namibia",
+        organizer: "Zen Desert",
         rating: 4.8,
+        reviewCount: 62,
+        category: "Wellness",
         price: "NAD 650",
         type: "event"
     }
@@ -145,7 +186,12 @@ const associatedActivities = [
         title: "Hot Air Balloon Safari",
         image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400&q=80",
         duration: "2 hours",
+        city: "Sossusvlei",
+        country: "Namibia",
+        organizer: "Namib Sky",
         rating: 4.9,
+        reviewCount: 128,
+        category: "Adventure",
         price: "NAD 2,500",
         type: "activity"
     },
@@ -154,7 +200,12 @@ const associatedActivities = [
         title: "4x4 Desert Exploration",
         image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400&q=80",
         duration: "4 hours",
+        city: "Sossusvlei",
+        country: "Namibia",
+        organizer: "Desert Explorers",
         rating: 4.6,
+        reviewCount: 89,
+        category: "Adventure",
         price: "NAD 1,200",
         type: "activity"
     },
@@ -163,7 +214,12 @@ const associatedActivities = [
         title: "Stargazing Experience",
         image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400&q=80",
         duration: "3 hours",
+        city: "Sossusvlei",
+        country: "Namibia",
+        organizer: "Namib Nights",
         rating: 4.8,
+        reviewCount: 76,
+        category: "Nature",
         price: "NAD 450",
         type: "activity"
     }
@@ -195,48 +251,39 @@ const reviewsData = [
         userName: "Emma Williams",
         rating: 4,
         title: "Unforgettable Experience",
-        comment: "The drive was long but worth it. The landscape is surreal. Just be prepared for the climb - it's steep! Bring plenty of water and wear good shoes.",
+        comment: "The dunes are stunning and worth the drive. Bring plenty of water and start early to avoid the heat. The landscape is otherworldly. A must-see in Namibia!",
         createdAt: "2023-11-28T16:45:00Z"
     }
 ];
 
-// DOM Elements
-const galleryGrid = document.getElementById('gallery-grid');
-const attractionTitle = document.getElementById('attraction-title');
-const attractionRating = document.getElementById('attraction-rating');
-const ratingCount = document.getElementById('rating-count');
-const attractionLocation = document.getElementById('attraction-location');
-const bestTime = document.getElementById('best-time');
-const attractionDescription = document.getElementById('attraction-description');
-const highlightsGrid = document.getElementById('highlights-grid');
-const associatedEventsGrid = document.getElementById('associated-events-grid');
-const associatedActivitiesGrid = document.getElementById('associated-activities-grid');
-const reviewsContainer = document.getElementById('reviews-container');
-const visitDate = document.getElementById('visit-date');
-const visitorsSelect = document.getElementById('visitors');
-const entryTimeSelect = document.getElementById('entry-time');
-const adultPrice = document.getElementById('adult-price');
-const childPrice = document.getElementById('child-price');
-const visitorCount = document.getElementById('visitor-count');
-const estimatedTotal = document.getElementById('estimated-total');
-const organizerName = document.getElementById('organizer-name');
-const organizerRating = document.getElementById('organizer-rating');
-const reviewModal = document.getElementById('review-modal');
-const closeModal = document.getElementById('close-review-modal');
-const writeReviewBtn = document.getElementById('write-review-btn');
-const reviewForm = document.getElementById('review-form');
-const ratingStars = document.getElementById('rating-stars');
-const reviewRating = document.getElementById('review-rating');
+// Global state
+let currentBookingData = {
+    date: null,
+    visitors: 1,
+    entryTime: null,
+    totalPrice: 0
+};
+
+// Map instance
+let mapInstance = null;
 
 // Initialize attraction details page
 function initAttractionDetails() {
+    const attractionTitle = document.getElementById('attraction-title');
+    const galleryGrid = document.getElementById('gallery-grid');
+    
+    if (!attractionTitle || !galleryGrid) {
+        console.warn('[DEBUG] Not on attraction details page, skipping initAttractionDetails');
+        return;
+    }
+
     // Render attraction data
     renderAttractionHeader();
     renderGallery();
     renderHighlights();
-    renderVisitorInfo();
-    renderTransportation();
+    renderPricingInfo();
     renderSafetyRules();
+    renderLocationMap(); // NEW: Render location and map section
     renderAssociatedEvents();
     renderAssociatedActivities();
     renderReviews();
@@ -245,163 +292,573 @@ function initAttractionDetails() {
     // Set up event listeners
     setupEventListeners();
     
-    // Initialize booking form
-    initializeBookingForm();
+    // Initialize booking form in sidebar
+    initializeSidebarBookingForm();
 }
 
-// Render attraction header information
+// NEW: Render location and map section
+function renderLocationMap() {
+    const locationSection = document.getElementById('location-section');
+    if (!locationSection) {
+        console.warn('[DEBUG] Location section not found, skipping map render');
+        return;
+    }
+    
+    const location = attractionData.location;
+    
+    // Build location HTML
+    const locationHTML = `
+        <section class="location-section">
+            <h2>Location & Getting Here</h2>
+            
+            <div class="location-grid">
+                <!-- Map Container -->
+                <div class="map-container">
+                    <div class="map-canvas" id="attraction-map"></div>
+                    <div class="map-controls">
+                        <button class="map-control-btn" onclick="openInMaps(${location.latitude}, ${location.longitude}, '${location.locationName}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            Open in Maps
+                        </button>
+                        <button class="map-control-btn" onclick="openDirections(${location.latitude}, ${location.longitude})">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                            Get Directions
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Location Details -->
+                <div class="location-details">
+                    <!-- Entry Point Card -->
+                    <div class="location-card highlight">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            Entry Point
+                        </h3>
+                        <p class="entry-point-text"><strong>${location.entryPoint}</strong></p>
+                        <p class="address-text">${location.fullAddress}</p>
+                        <button class="copy-btn" onclick="copyAddress('${location.fullAddress}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            Copy Address
+                        </button>
+                    </div>
+                    
+                    <!-- Parking Info -->
+                    ${location.parking.available ? `
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="6" width="18" height="12" rx="2" ry="2"></rect>
+                                <line x1="3" y1="12" x2="21" y2="12"></line>
+                                <line x1="12" y1="6" x2="12" y2="12"></line>
+                            </svg>
+                            Parking
+                        </h3>
+                        <div class="parking-info">
+                            <p><strong>${location.parking.type}</strong></p>
+                            <p>Capacity: ${location.parking.capacity}</p>
+                            <p>${location.parking.description}</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- Transportation Info -->
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="6" width="18" height="12" rx="2" ry="2"></rect>
+                                <circle cx="8" cy="16" r="2"></circle>
+                                <circle cx="16" cy="16" r="2"></circle>
+                                <path d="M3 6h18v4H3z"></path>
+                            </svg>
+                            Transportation
+                        </h3>
+                        <p>${attractionData.transportation}</p>
+                        <div class="distances-info">
+                            <p><strong>Distances:</strong></p>
+                            <ul>
+                                <li>From Windhoek: ${location.distances.fromWindhoek}</li>
+                                <li>From Swakopmund: ${location.distances.fromSwakopmund}</li>
+                                <li>From Sesriem Gate: ${location.distances.fromSesriem}</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Accessibility Info -->
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 16v-4"></path>
+                                <path d="M12 8h.01"></path>
+                            </svg>
+                            Access Information
+                        </h3>
+                        <div class="accessibility-info">
+                            ${location.accessibility.wheelchairAccessible ? 
+                                '<p><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Wheelchair accessible</p>' : 
+                                '<p><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Not wheelchair accessible - terrain is challenging</p>'}
+                            <p><strong>Public Transport:</strong> ${location.accessibility.publicTransport}</p>
+                            <p><strong>Terrain:</strong> ${location.accessibility.walkingDistance}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Key Landmarks -->
+                    ${location.landmarks && location.landmarks.length > 0 ? `
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            Key Landmarks
+                        </h3>
+                        <ul class="landmarks-list">
+                            ${location.landmarks.map(landmark => `<li>${landmark}</li>`).join('')}
+                        </ul>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+            
+            <!-- Nearby Accommodations -->
+            ${location.nearbyPlaces && location.nearbyPlaces.length > 0 ? `
+            <div class="nearby-places-section">
+                <h3>Nearby Accommodations & Facilities</h3>
+                <div class="nearby-places-grid">
+                    ${location.nearbyPlaces.map(place => `
+                        <div class="nearby-place-card">
+                            <div class="place-icon ${place.type}">
+                                ${getPlaceIcon(place.type)}
+                            </div>
+                            <div class="place-info">
+                                <h4>${place.name}</h4>
+                                <p class="place-distance">${place.distance} away</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            ` : ''}
+            
+            <!-- Best Times to Visit -->
+            <div class="best-times-section">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Best Times to Visit
+                </h3>
+                <p class="best-times-text">${attractionData.bestTimesToVisit}</p>
+                <p class="time-note">Visit during these times for the best lighting and cooler temperatures. Sunrise is particularly spectacular for photography.</p>
+            </div>
+        </section>
+    `;
+    
+    locationSection.innerHTML = locationHTML;
+    
+    // Initialize map after DOM is ready
+    setTimeout(() => initializeAttractionMap(), 100);
+}
+
+// Initialize map for attraction location
+function initializeAttractionMap() {
+    const mapCanvas = document.getElementById('attraction-map');
+    if (!mapCanvas) return;
+    
+    const location = attractionData.location;
+    
+    // Check if Google Maps is available
+    if (typeof google !== 'undefined' && google.maps) {
+        initGoogleMap(mapCanvas, location);
+    } else {
+        // Fallback to OpenStreetMap
+        initStaticMap(mapCanvas, location);
+    }
+}
+
+// Initialize Google Map (if available)
+function initGoogleMap(container, location) {
+    const mapOptions = {
+        center: { lat: location.latitude, lng: location.longitude },
+        zoom: 13,
+        mapTypeControl: true,
+        streetViewControl: false,
+        fullscreenControl: true,
+        mapTypeId: 'satellite' // Use satellite view for desert landscapes
+    };
+    
+    mapInstance = new google.maps.Map(container, mapOptions);
+    
+    // Add marker
+    new google.maps.Marker({
+        position: { lat: location.latitude, lng: location.longitude },
+        map: mapInstance,
+        title: location.locationName
+    });
+}
+
+// Initialize static map (OpenStreetMap fallback)
+function initStaticMap(container, location) {
+    const lat = location.latitude;
+    const lng = location.longitude;
+    
+    const iframe = document.createElement('iframe');
+    iframe.width = '100%';
+    iframe.height = '100%';
+    iframe.frameBorder = '0';
+    iframe.scrolling = 'no';
+    iframe.marginHeight = '0';
+    iframe.marginWidth = '0';
+    iframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.05},${lat-0.05},${lng+0.05},${lat+0.05}&layer=mapnik&marker=${lat},${lng}`;
+    iframe.style.border = 'none';
+    
+    container.innerHTML = '';
+    container.appendChild(iframe);
+}
+
+// Get icon for place type
+function getPlaceIcon(type) {
+    const icons = {
+        accommodation: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+        hotel: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+        landmark: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+        restaurant: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg>'
+    };
+    return icons[type] || icons.landmark;
+}
+
+// Open location in maps app
+function openInMaps(lat, lng, placeName) {
+    const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+    let mapsUrl;
+    
+    // iOS
+    if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+        mapsUrl = `maps://maps.apple.com/?q=${encodeURIComponent(placeName)}&ll=${lat},${lng}`;
+    }
+    // Android
+    else if (/android/i.test(userAgent)) {
+        mapsUrl = `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(placeName)})`;
+    }
+    // Desktop - Google Maps
+    else {
+        mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+    
+    window.open(mapsUrl, '_blank');
+}
+
+// Open directions to location
+function openDirections(lat, lng) {
+    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    window.open(mapsUrl, '_blank');
+}
+
+// Copy address to clipboard
+function copyAddress(address) {
+    navigator.clipboard.writeText(address).then(() => {
+        const button = event.target.closest('.copy-btn');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            Copied!
+        `;
+        button.style.backgroundColor = '#10b981';
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.style.backgroundColor = '';
+        }, 2000);
+    }).catch(err => {
+        console.error('Failed to copy address:', err);
+        alert('Failed to copy address');
+    });
+}
+
+// Render attraction header
 function renderAttractionHeader() {
-    attractionTitle.textContent = attractionData.title;
-    attractionRating.textContent = attractionData.rating.toFixed(1);
-    ratingCount.textContent = `(${attractionData.totalReviews} reviews)`;
-    attractionLocation.textContent = `${attractionData.location.city}, ${attractionData.location.country}`;
-    bestTime.textContent = attractionData.bestTimesToVisit;
+    const titleEl = document.getElementById('attraction-title');
+    const ratingEl = document.getElementById('attraction-rating');
+    const countEl = document.getElementById('rating-count');
+    const locationEl = document.getElementById('attraction-location');
+    
+    // Only update if elements exist
+    if (titleEl) titleEl.textContent = attractionData.title;
+    if (ratingEl) ratingEl.textContent = attractionData.rating.toFixed(1);
+    if (countEl) countEl.textContent = `(${attractionData.totalReviews} reviews)`;
+    if (locationEl) locationEl.textContent = `${attractionData.location.city}, ${attractionData.location.country}`;
+    
+    console.log('[DEBUG] Attraction header rendered');
 }
 
-// Render gallery with multiple 1:1 images
+// Render gallery
 function renderGallery() {
+    const galleryGrid = document.getElementById('gallery-grid');
+    if (!galleryGrid) {
+        console.warn('[DEBUG] Gallery grid not found');
+        return;
+    }
+    
     galleryGrid.innerHTML = attractionData.photos.map(photo => `
         <div class="gallery-item">
             <img src="${photo.photoUrl}" alt="${attractionData.title}" class="gallery-image">
         </div>
     `).join('');
+    
+    console.log('[DEBUG] Gallery rendered with', attractionData.photos.length, 'photos');
 }
 
 // Render highlights
 function renderHighlights() {
+    const highlightsGrid = document.getElementById('highlights-grid');
+    if (!highlightsGrid) {
+        console.warn('[DEBUG] Highlights grid not found');
+        return;
+    }
+    
     const highlights = [
         {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
-            title: "Highest Dunes",
-            description: "Some dunes reach over 300 meters high"
-        },
-        {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
-            title: "Protected Area",
-            description: "Part of Namib-Naukluft National Park"
-        },
-        {
             icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
-            title: "Top Rated",
-            description: "Consistently rated among world's best"
+            title: "UNESCO World Heritage",
+            description: "Part of the iconic Namib Desert, one of Earth's oldest deserts"
         },
         {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
-            title: "Expert Guides",
-            description: "Knowledgeable park rangers available"
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+            title: "Natural Wonder",
+            description: "Dunes reaching over 300 meters - among the world's tallest"
+        },
+        {
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>',
+            title: "Photography Paradise",
+            description: "Spectacular landscape perfect for sunrise and sunset photography"
+        },
+        {
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>',
+            title: "Unique Ecosystem",
+            description: "Home to rare desert-adapted wildlife and ancient trees"
         }
     ];
     
-    highlightsGrid.innerHTML = highlights.map(highlight => `
+    highlightsGrid.innerHTML = highlights.map(h => `
         <div class="highlight-card">
-            <div class="highlight-icon">
-                ${highlight.icon}
-            </div>
-            <h3 class="highlight-title">${highlight.title}</h3>
-            <p class="highlight-description">${highlight.description}</p>
+            <div class="highlight-icon">${h.icon}</div>
+            <h3 class="highlight-title">${h.title}</h3>
+            <p class="highlight-description">${h.description}</p>
         </div>
     `).join('');
+    
+    console.log('[DEBUG] Highlights rendered');
 }
 
-// Render visitor information
-function renderVisitorInfo() {
-    // This is already styled in CSS
-}
-
-// Render transportation information
-function renderTransportation() {
-    // This is already styled in CSS
+// Render pricing information
+function renderPricingInfo() {
+    const pricingInfo = document.getElementById('pricing-info');
+    if (!pricingInfo) {
+        console.warn('[DEBUG] Pricing info element not found');
+        return;
+    }
+    
+    pricingInfo.innerHTML = `
+        <div class="pricing-card">
+            <h3>Entry Fees</h3>
+            <div class="price-list">
+                <div class="price-item">
+                    <span class="price-label">Adults:</span>
+                    <span class="price-value">NAD 150</span>
+                </div>
+                <div class="price-item">
+                    <span class="price-label">Children (Under 16):</span>
+                    <span class="price-value">NAD 75</span>
+                </div>
+                <div class="price-item">
+                    <span class="price-label">Namibian Citizens:</span>
+                    <span class="price-value">NAD 50</span>
+                </div>
+            </div>
+            <p class="pricing-note">Valid for same-day entry. Annual passes available at park offices.</p>
+        </div>
+    `;
+    
+    console.log('[DEBUG] Pricing info rendered');
 }
 
 // Render safety rules
 function renderSafetyRules() {
-    document.getElementById('safety-rules').innerHTML = attractionData.safetyRules.map(rule => 
-        `<li>${rule}</li>`
-    ).join('');
+    const safetyRulesEl = document.getElementById('safety-rules');
+    const whatToBringEl = document.getElementById('what-to-bring');
+    
+    if (safetyRulesEl) {
+        safetyRulesEl.innerHTML = attractionData.safetyRules.map(rule => `<li>${rule}</li>`).join('');
+    }
+    
+    // What to bring
+    if (whatToBringEl) {
+        const items = attractionData.whatToBring.split(', ');
+        whatToBringEl.innerHTML = `
+            <ul>
+                ${items.map(item => `<li>${item}</li>`).join('')}
+            </ul>
+        `;
+    }
+    
+    console.log('[DEBUG] Safety rules rendered');
 }
 
 // Render associated events
 function renderAssociatedEvents() {
-    associatedEventsGrid.innerHTML = associatedEvents.map(event => `
-        <a href="/events/${event.id}" class="associated-item">
-            <div class="associated-image-container">
-                <img src="${event.image}" alt="${event.title}" class="associated-image">
-                <div class="associated-badge event">Event</div>
-            </div>
-            <div class="associated-content">
-                <h3 class="associated-title">${event.title}</h3>
-                <div class="associated-meta">
-                    <div class="associated-meta-item">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                        <span>${event.date}</span>
-                    </div>
-                    <div class="associated-meta-item">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span>${event.rating}</span>
-                    </div>
+    const grid = document.getElementById('associated-events-grid');
+    if (!grid) {
+        console.warn('[DEBUG] Associated events grid not found');
+        return;
+    }
+    
+    if (associatedEvents.length === 0) {
+        grid.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">No associated events available at this time.</p>';
+        return;
+    }
+    
+    grid.innerHTML = associatedEvents.map(event => `
+        <a href="/events/${event.id}" class="card-link">
+            <div class="card event-card">
+                <div class="card-image-container">
+                    <img src="${event.image}" alt="${event.title}" class="card-image" loading="lazy">
+                    <div class="card-badge event-badge">Event</div>
                 </div>
-                <div class="associated-footer">
-                    <div class="associated-rating">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span>${event.rating}</span>
+                <div class="card-content">
+                    <h3 class="card-title">${event.title}</h3>
+                    <div class="card-meta">
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <span>${event.city || 'Sossusvlei'}, ${event.country || 'Namibia'}</span>
+                        </div>
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <span>${event.date}</span>
+                        </div>
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span>${event.organizer || 'Event Organizer'}</span>
+                        </div>
                     </div>
-                    <div class="associated-price">${event.price}</div>
+                    <div class="card-footer">
+                        <div class="rating">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <span>${event.rating}</span>
+                            <span class="rating-count">(${event.reviewCount || 0} reviews)</span>
+                        </div>
+                        <div class="category">${event.category || 'Event'}</div>
+                    </div>
                 </div>
             </div>
         </a>
     `).join('');
+    
+    console.log('[DEBUG] Rendered', associatedEvents.length, 'associated events');
 }
 
 // Render associated activities
 function renderAssociatedActivities() {
-    associatedActivitiesGrid.innerHTML = associatedActivities.map(activity => `
-        <a href="/activities/${activity.id}" class="associated-item">
-            <div class="associated-image-container">
-                <img src="${activity.image}" alt="${activity.title}" class="associated-image">
-                <div class="associated-badge activity">Activity</div>
-            </div>
-            <div class="associated-content">
-                <h3 class="associated-title">${activity.title}</h3>
-                <div class="associated-meta">
-                    <div class="associated-meta-item">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                        <span>${activity.duration}</span>
-                    </div>
-                    <div class="associated-meta-item">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span>${activity.rating}</span>
-                    </div>
+    const grid = document.getElementById('associated-activities-grid');
+    if (!grid) {
+        console.warn('[DEBUG] Associated activities grid not found');
+        return;
+    }
+    
+    if (associatedActivities.length === 0) {
+        grid.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">No associated activities available at this time.</p>';
+        return;
+    }
+    
+    grid.innerHTML = associatedActivities.map(activity => `
+        <a href="/activities/${activity.id}" class="card-link">
+            <div class="card activity-card">
+                <div class="card-image-container">
+                    <img src="${activity.image}" alt="${activity.title}" class="card-image" loading="lazy">
+                    <div class="card-badge activity-badge">Activity</div>
                 </div>
-                <div class="associated-footer">
-                    <div class="associated-rating">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span>${activity.rating}</span>
+                <div class="card-content">
+                    <h3 class="card-title">${activity.title}</h3>
+                    <div class="card-meta">
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <span>${activity.city || 'Sossusvlei'}, ${activity.country || 'Namibia'}</span>
+                        </div>
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span>${activity.duration}</span>
+                        </div>
+                        <div class="home-meta-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span>${activity.organizer || 'Activity Organizer'}</span>
+                        </div>
                     </div>
-                    <div class="associated-price">${activity.price}</div>
+                    <div class="card-footer">
+                        <div class="rating">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <span>${activity.rating}</span>
+                            <span class="rating-count">(${activity.reviewCount || 0} reviews)</span>
+                        </div>
+                        <div class="category">${activity.category || 'Activity'}</div>
+                    </div>
                 </div>
             </div>
         </a>
     `).join('');
+    
+    console.log('[DEBUG] Rendered', associatedActivities.length, 'associated activities');
 }
 
 // Render reviews
 function renderReviews() {
+    const reviewsContainer = document.getElementById('reviews-container');
+    if (!reviewsContainer) {
+        console.warn('[DEBUG] Reviews container not found');
+        return;
+    }
+    
+    if (reviewsData.length === 0) {
+        reviewsContainer.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 2rem;">No reviews yet. Be the first to review!</p>';
+        return;
+    }
+    
     reviewsContainer.innerHTML = reviewsData.map(review => `
         <div class="review-card">
             <div class="review-header">
@@ -418,7 +875,7 @@ function renderReviews() {
                     </div>
                 </div>
                 <div class="review-rating">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
                     <span>${review.rating}</span>
@@ -428,166 +885,130 @@ function renderReviews() {
             <p class="review-comment">${review.comment}</p>
         </div>
     `).join('');
+    
+    console.log('[DEBUG] Rendered', reviewsData.length, 'reviews');
 }
 
 // Render organizer info
 function renderOrganizerInfo() {
-    organizerName.textContent = attractionData.company.companyName;
-    organizerRating.textContent = "4.6"; // Sample rating
+    const organizerNameEl = document.getElementById('organizer-name');
+    const organizerRatingEl = document.getElementById('organizer-rating');
+    
+    if (organizerNameEl) organizerNameEl.textContent = attractionData.company.companyName;
+    if (organizerRatingEl) organizerRatingEl.textContent = "4.6";
+    
+    console.log('[DEBUG] Organizer info rendered');
 }
 
-// Initialize booking form
-function initializeBookingForm() {
+// Initialize sidebar booking form
+function initializeSidebarBookingForm() {
+    const visitDate = document.getElementById('visit-date');
+    const visitorsSelect = document.getElementById('visitors');
+    
+    if (!visitDate || !visitorsSelect) return;
+    
     // Set min date to today
     const today = new Date().toISOString().split('T')[0];
     visitDate.min = today;
     visitDate.value = today;
     
-    // Set initial prices
-    updateBookingForm();
+    visitorsSelect.addEventListener('change', updateSidebarPricing);
+    visitDate.addEventListener('change', updateSidebarPricing);
+    document.getElementById('entry-time').addEventListener('change', updateSidebarPricing);
     
-    // Add event listeners
-    visitorsSelect.addEventListener('change', updateBookingForm);
-    entryTimeSelect.addEventListener('change', updateBookingForm);
-    visitDate.addEventListener('change', updateBookingForm);
+    updateSidebarPricing();
 }
 
-// Update booking form based on selections
-function updateBookingForm() {
-    const selectedVisitors = parseInt(visitorsSelect.value);
+// Update sidebar pricing
+function updateSidebarPricing() {
+    const visitors = parseInt(document.getElementById('visitors').value);
     
-    // Update price display
-    adultPrice.textContent = "NAD 150";
-    childPrice.textContent = "NAD 75";
-    visitorCount.textContent = selectedVisitors;
+    // Parse pricing from string (NAD 150 per adult, NAD 75 per child)
+    const adultPrice = 150;
+    const childPrice = 75;
     
-    // Calculate estimated total (simplified)
-    const total = 150 * selectedVisitors;
-    estimatedTotal.textContent = `NAD ${total.toFixed(2)}`;
+    document.getElementById('adult-price').textContent = `NAD ${adultPrice}`;
+    document.getElementById('child-price').textContent = `NAD ${childPrice}`;
+    document.getElementById('visitor-count').textContent = visitors;
+    
+    // Simplified calculation (assuming all adults)
+    const total = adultPrice * visitors;
+    document.getElementById('estimated-total').textContent = `NAD ${total.toFixed(2)}`;
+    
+    currentBookingData = {
+        date: document.getElementById('visit-date').value,
+        visitors: visitors,
+        entryTime: document.getElementById('entry-time').value,
+        totalPrice: total
+    };
 }
 
-// Set up event listeners
+// Setup event listeners
 function setupEventListeners() {
-    // Booking form submission
-    document.getElementById('booking-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        handleBooking();
-    });
+    // Plan Visit button - opens Google Maps directions
+    const bookingForm = document.getElementById('booking-form');
+    if (bookingForm) {
+        bookingForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Open Google Maps with directions to the attraction
+            const lat = attractionData.location.latitude;
+            const lng = attractionData.location.longitude;
+            window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+        });
+    }
     
     // Wishlist button
-    document.getElementById('wishlist-btn').addEventListener('click', function() {
-        addToWishlist();
-    });
+    const wishlistBtn = document.getElementById('wishlist-btn');
+    if (wishlistBtn) {
+        wishlistBtn.addEventListener('click', function() {
+            this.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                Added to Wishlist
+            `;
+            this.disabled = true;
+        });
+    }
     
     // Write review button
-    if (writeReviewBtn) {
-        writeReviewBtn.addEventListener('click', function() {
+    const writeReviewBtn = document.getElementById('write-review-btn');
+    const reviewModal = document.getElementById('review-modal');
+    const closeReviewModal = document.getElementById('close-review-modal');
+    
+    if (writeReviewBtn && reviewModal) {
+        writeReviewBtn.addEventListener('click', () => {
             reviewModal.classList.add('active');
         });
-    }
-    
-    // Close modal
-    if (closeModal) {
-        closeModal.addEventListener('click', function() {
+        
+        closeReviewModal.addEventListener('click', () => {
             reviewModal.classList.remove('active');
         });
-    }
-    
-    // Close modal when clicking outside
-    window.addEventListener('click', function(e) {
-        if (e.target === reviewModal) {
-            reviewModal.classList.remove('active');
-        }
-    });
-    
-    // Review form submission
-    if (reviewForm) {
-        reviewForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            submitReview();
-        });
-    }
-    
-    // Rating stars
-    if (ratingStars) {
-        ratingStars.addEventListener('click', function(e) {
-            if (e.target.classList.contains('star')) {
-                const rating = parseInt(e.target.getAttribute('data-rating'));
-                setRating(rating);
+        
+        window.addEventListener('click', (e) => {
+            if (e.target === reviewModal) {
+                reviewModal.classList.remove('active');
             }
         });
     }
-}
-
-// Handle booking submission
-function handleBooking() {
-    const selectedDate = visitDate.value;
-    const selectedVisitors = visitorsSelect.value;
-    const selectedTime = entryTimeSelect.value;
     
-    // In a real app, this would make an API call to create the booking
-    alert(`Visit planned!\n\nAttraction: ${attractionData.title}\nDate: ${formatDate(selectedDate)}\nVisitors: ${selectedVisitors}\nEntry Time: ${selectedTime}\nEstimated Total: NAD ${(150 * selectedVisitors).toFixed(2)}`);
-    
-    // Redirect to booking confirmation or profile
-    // window.location.href = '/profile/bookings';
-}
-
-// Add to wishlist
-function addToWishlist() {
-    // In a real app, this would make an API call to add to wishlist
-    alert(`${attractionData.title} has been added to your wishlist!`);
-    
-    // Update button text/state
-    const wishlistBtn = document.getElementById('wishlist-btn');
-    wishlistBtn.innerHTML = `
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-        </svg>
-        Added to Wishlist
-    `;
-    wishlistBtn.disabled = true;
-}
-
-// Set rating for review
-function setRating(rating) {
-    reviewRating.value = rating;
-    
-    // Update star display
-    const stars = ratingStars.querySelectorAll('.star');
-    stars.forEach((star, index) => {
-        if (index < rating) {
-            star.classList.add('active');
-        } else {
-            star.classList.remove('active');
-        }
+    // Share buttons
+    const shareButtons = document.querySelectorAll('.share-btn');
+    shareButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const platform = this.classList.contains('facebook') ? 'Facebook' : 
+                           this.classList.contains('twitter') ? 'Twitter' : 'WhatsApp';
+            alert(`Sharing on ${platform}...`);
+        });
     });
-}
-
-// Submit review
-function submitReview() {
-    const rating = parseInt(reviewRating.value);
-    const title = document.getElementById('review-title').value;
-    const comment = document.getElementById('review-comment').value;
     
-    if (rating === 0) {
-        alert('Please select a rating');
-        return;
+    // Contact manager button
+    const contactBtn = document.querySelector('.organizer-contact .btn-secondary');
+    if (contactBtn) {
+        contactBtn.addEventListener('click', () => {
+            window.location.href = `mailto:${attractionData.company.contactEmail}`;
+        });
     }
-    
-    if (!title || !comment) {
-        alert('Please fill in all fields');
-        return;
-    }
-    
-    // In a real app, this would make an API call to submit the review
-    alert('Thank you for your review!');
-    
-    // Close modal
-    reviewModal.classList.remove('active');
-    
-    // Reset form
-    reviewForm.reset();
-    setRating(0);
 }
 
 // Helper functions
@@ -600,13 +1021,10 @@ function formatDate(dateString) {
     });
 }
 
-function formatTime(timeString) {
-    const [hours, minutes] = timeString.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const formattedHour = hour % 12 || 12;
-    return `${formattedHour}:${minutes} ${ampm}`;
-}
-
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', initAttractionDetails);
+
+// Make functions globally accessible for onclick handlers
+window.openInMaps = openInMaps;
+window.openDirections = openDirections;
+window.copyAddress = copyAddress;

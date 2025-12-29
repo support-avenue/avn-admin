@@ -7,8 +7,8 @@ $(document).ready(function() {
     
     // Set active navigation item based on current page
     const currentPath = window.location.pathname;
-    const navItems = $('.bottom-nav-item');
-    
+    const navItems = $('.nav-item');
+
     navItems.removeClass('active');
     
     if (currentPath === '/') {

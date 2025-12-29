@@ -1,914 +1,1128 @@
-// addNewEvent.js - Comprehensive logic for adding new events
-
+// Add Event Form JavaScript - Enhanced Version
 $(document).ready(function() {
     // State management
-    const state = {
-        ticketIndex: 1,
-        agendaIndex: 1,
-        sponsorIndex: 1,
-        serviceIndex: 1,
-        uploadedFiles: [],
-        primaryImageIndex: 0
-    };
+    let currentStep = 1;
+    const totalSteps = 7;
+    let uploadedImages = [];
+    let tags = [];
+    let scheduleItems = [];
+    let faqItems = [];
+    let formData = {};
 
-    // Initialize the form
-    initializeForm();
+    // Initialize
+    init();
 
-    function initializeForm() {
-        setupImageUpload();
-        setupTicketManagement();
-        setupAgendaManagement();
-        setupSponsorManagement();
-        setupServiceManagement();
-        setupFormValidation();
-        setupDateValidation();
+    function init() {
         setupEventListeners();
+        updateProgress();
+        loadDraftIfExists();
+        console.log('Form initialized');
     }
 
-    // ========== IMAGE UPLOAD MANAGEMENT ==========
-    function setupImageUpload() {
-        $('#image-upload-area').on('click', function(e) {
-            if ($(e.target).closest('.upload-placeholder').length > 0) {
-                $('#event-images').click();
+    // Event Listeners
+    function setupEventListeners() {
+        // Step navigation
+        $('[data-next]').on('click', function() {
+            const nextStep = parseInt($(this).data('next'));
+            console.log('Next step:', nextStep);
+            if (validateStep(currentStep)) {
+                goToStep(nextStep);
             }
         });
 
-        $('#event-images').on('change', function(e) {
-            handleImageUpload(e.target.files);
-            this.value = '';
+        $('[data-prev]').on('click', function() {
+            const prevStep = parseInt($(this).data('prev'));
+            console.log('Previous step:', prevStep);
+            goToStep(prevStep);
         });
 
-        const uploadArea = $('#image-upload-area')[0];
-        
-        uploadArea.addEventListener('dragover', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            $(this).addClass('drag-over');
-        });
-
-        uploadArea.addEventListener('dragleave', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            $(this).removeClass('drag-over');
-        });
-
-        uploadArea.addEventListener('drop', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            $(this).removeClass('drag-over');
-            handleImageUpload(e.dataTransfer.files);
-        });
-
-        $(document).on('click', '.remove-image', function() {
-            const fileIndex = parseInt($(this).data('file-index'));
-            removeImage(fileIndex);
-        });
-
-        $(document).on('click', '.set-primary', function() {
-            const fileIndex = parseInt($(this).data('file-index'));
-            setPrimaryImage(fileIndex);
-        });
-    }
-
-    function handleImageUpload(files) {
-        const validFiles = [];
-        
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            
-            if (!file.type.match('image.*')) {
-                showNotification('error', `${file.name} is not an image file`);
-                continue;
-            }
-
-            if (file.size > 5 * 1024 * 1024) {
-                showNotification('error', `${file.name} exceeds 5MB limit`);
-                continue;
-            }
-
-            validFiles.push(file);
-        }
-
-        validFiles.forEach(file => {
-            const fileIndex = state.uploadedFiles.length;
-            state.uploadedFiles.push(file);
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                addImagePreview(fileIndex, file, e.target.result);
-            };
-            reader.readAsDataURL(file);
-        });
-
-        updateImageValidation();
-    }
-
-    function addImagePreview(fileIndex, file, dataUrl) {
-        const isPrimary = fileIndex === state.primaryImageIndex;
-        
-        const previewHtml = `
-            <div class="uploaded-image-item" data-file-index="${fileIndex}">
-                ${isPrimary ? '<span class="primary-badge">Primary</span>' : ''}
-                <img src="${dataUrl}" alt="Preview" class="image-preview">
-                <div class="image-info">
-                    <span class="image-name">${truncateFileName(file.name, 20)}</span>
-                    <span class="image-size">${formatFileSize(file.size)}</span>
-                </div>
-                <div class="image-actions">
-                    ${!isPrimary ? `<button type="button" class="btn-secondary btn-sm set-primary" data-file-index="${fileIndex}">Set as Primary</button>` : ''}
-                    <button type="button" class="btn-danger btn-sm remove-image" data-file-index="${fileIndex}">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#uploaded-images-preview').append(previewHtml);
-    }
-
-    function removeImage(fileIndex) {
-        state.uploadedFiles.splice(fileIndex, 1);
-        
-        if (state.primaryImageIndex === fileIndex) {
-            state.primaryImageIndex = 0;
-        } else if (state.primaryImageIndex > fileIndex) {
-            state.primaryImageIndex--;
-        }
-        
-        rebuildImagePreviews();
-        updateImageValidation();
-    }
-
-    function setPrimaryImage(fileIndex) {
-        state.primaryImageIndex = fileIndex;
-        rebuildImagePreviews();
-    }
-
-    function rebuildImagePreviews() {
-        $('#uploaded-images-preview').empty();
-        
-        state.uploadedFiles.forEach((file, index) => {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                addImagePreview(index, file, e.target.result);
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
-    function updateImageValidation() {
-        const uploadArea = $('#image-upload-area');
-        if (state.uploadedFiles.length > 0) {
-            uploadArea.removeClass('has-error');
-        }
-    }
-
-    // ========== TICKET MANAGEMENT ==========
-    function setupTicketManagement() {
-        $('#add-ticket-btn').on('click', addTicket);
-        $(document).on('click', '.remove-ticket', function() {
-            removeTicket($(this).closest('.package-item'));
-        });
-    }
-
-    function addTicket() {
-        const ticketIndex = state.ticketIndex;
-        
-        const ticketHtml = `
-            <div class="package-item" data-ticket-index="${ticketIndex}">
-                <div class="package-header">
-                    <h4>Ticket Type #${ticketIndex + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-ticket">Remove</button>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Ticket Type *</label>
-                        <input type="text" name="tickets[${ticketIndex}][ticketType]" class="form-control ticket-type" 
-                               placeholder="e.g., 3-Day Pass, VIP Pass" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Price (NAD) *</label>
-                        <input type="number" name="tickets[${ticketIndex}][price]" class="form-control ticket-price" 
-                               min="0" step="0.01" placeholder="e.g., 350.00" required>
-                    </div>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Age Group *</label>
-                        <select name="tickets[${ticketIndex}][ageGroup]" class="form-control ticket-age-group" required>
-                            <option value="all">All Ages</option>
-                            <option value="adults">Adults Only</option>
-                            <option value="children">Children Only</option>
-                            <option value="seniors">Seniors Only</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Status</label>
-                        <select name="tickets[${ticketIndex}][isActive]" class="form-control">
-                            <option value="true">Active</option>
-                            <option value="false">Inactive</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Ticket Description *</label>
-                    <textarea name="tickets[${ticketIndex}][description]" class="form-control ticket-description" 
-                              rows="2" placeholder="e.g., Access to all stages and activities" required></textarea>
-                </div>
-            </div>
-        `;
-        
-        $('#tickets-section').append(ticketHtml);
-        state.ticketIndex++;
-        
-        updateTicketRemoveButtons();
-    }
-
-    function removeTicket($ticketItem) {
-        const ticketCount = $('#tickets-section .package-item').length;
-        
-        if (ticketCount <= 1) {
-            showNotification('warning', 'At least one ticket type is required');
-            return;
-        }
-        
-        $ticketItem.remove();
-        updateTicketNumbers();
-        updateTicketRemoveButtons();
-    }
-
-    function updateTicketNumbers() {
-        $('#tickets-section .package-item').each(function(index) {
-            $(this).attr('data-ticket-index', index);
-            $(this).find('h4').text(`Ticket Type #${index + 1}`);
-            
-            $(this).find('input, select, textarea').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('tickets[')) {
-                    const newName = name.replace(/tickets\[\d+\]/, `tickets[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
-        });
-    }
-
-    function updateTicketRemoveButtons() {
-        const ticketCount = $('#tickets-section .package-item').length;
-        
-        if (ticketCount <= 1) {
-            $('.remove-ticket').hide();
-        } else {
-            $('.remove-ticket').show();
-        }
-    }
-
-    // ========== AGENDA MANAGEMENT ==========
-    function setupAgendaManagement() {
-        $('#add-agenda-btn').on('click', addAgenda);
-        $(document).on('click', '.remove-agenda', function() {
-            removeAgenda($(this).closest('.agenda-item-form'));
-        });
-    }
-
-    function addAgenda() {
-        const agendaIndex = state.agendaIndex;
-        
-        const agendaHtml = `
-            <div class="agenda-item-form" data-agenda-index="${agendaIndex}">
-                <div class="package-header">
-                    <h4>Agenda Item #${agendaIndex + 1}</h4>
-                    <button type="button" class="btn-danger btn-sm remove-agenda">Remove</button>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Time *</label>
-                        <input type="time" name="agenda[${agendaIndex}][agendaTime]" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Location *</label>
-                        <input type="text" name="agenda[${agendaIndex}][location]" class="form-control" 
-                               placeholder="e.g., Main Stage, Food Court" required>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Description *</label>
-                    <textarea name="agenda[${agendaIndex}][description]" class="form-control" rows="2" 
-                              placeholder="e.g., Main Stage Opening Performance" required></textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label>Speaker/Performer (Optional)</label>
-                    <input type="text" name="agenda[${agendaIndex}][speaker]" class="form-control" 
-                           placeholder="e.g., The Namibian Band">
-                </div>
-            </div>
-        `;
-        
-        $('#agenda-section').append(agendaHtml);
-        state.agendaIndex++;
-        
-        updateAgendaRemoveButtons();
-    }
-
-    function removeAgenda($agendaItem) {
-        const agendaCount = $('#agenda-section .agenda-item-form').length;
-        
-        if (agendaCount <= 1) {
-            showNotification('warning', 'At least one agenda item is required');
-            return;
-        }
-        
-        $agendaItem.remove();
-        updateAgendaNumbers();
-        updateAgendaRemoveButtons();
-    }
-
-    function updateAgendaNumbers() {
-        $('#agenda-section .agenda-item-form').each(function(index) {
-            $(this).attr('data-agenda-index', index);
-            $(this).find('h4').text(`Agenda Item #${index + 1}`);
-            
-            $(this).find('input, select, textarea').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('agenda[')) {
-                    const newName = name.replace(/agenda\[\d+\]/, `agenda[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
-        });
-    }
-
-    function updateAgendaRemoveButtons() {
-        const agendaCount = $('#agenda-section .agenda-item-form').length;
-        
-        if (agendaCount <= 1) {
-            $('.remove-agenda').hide();
-        } else {
-            $('.remove-agenda').show();
-        }
-    }
-
-    // ========== SPONSOR MANAGEMENT ==========
-    function setupSponsorManagement() {
-        $('#add-sponsor-btn').on('click', addSponsor);
-        $(document).on('click', '.remove-sponsor', function() {
-            removeSponsor($(this).closest('.service-item'));
-        });
-    }
-
-    function addSponsor() {
-        const sponsorIndex = state.sponsorIndex;
-        
-        const sponsorHtml = `
-            <div class="service-item" data-sponsor-index="${sponsorIndex}">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Company Name</label>
-                        <input type="text" name="sponsors[${sponsorIndex}][companyName]" class="form-control" 
-                               placeholder="e.g., Namibia Breweries">
-                    </div>
-                    <div class="form-group">
-                        <label>Website</label>
-                        <input type="url" name="sponsors[${sponsorIndex}][website]" class="form-control" 
-                               placeholder="e.g., www.company.com">
-                    </div>
-                    <button type="button" class="btn-danger btn-sm remove-sponsor">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#sponsors-section').append(sponsorHtml);
-        state.sponsorIndex++;
-        
-        updateSponsorRemoveButtons();
-    }
-
-    function removeSponsor($sponsorItem) {
-        $sponsorItem.remove();
-        updateSponsorNumbers();
-        updateSponsorRemoveButtons();
-    }
-
-    function updateSponsorNumbers() {
-        $('#sponsors-section .service-item').each(function(index) {
-            $(this).attr('data-sponsor-index', index);
-            
-            $(this).find('input').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('sponsors[')) {
-                    const newName = name.replace(/sponsors\[\d+\]/, `sponsors[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
-        });
-    }
-
-    function updateSponsorRemoveButtons() {
-        const sponsorCount = $('#sponsors-section .service-item').length;
-        
-        if (sponsorCount <= 1) {
-            $('.remove-sponsor').hide();
-        } else {
-            $('.remove-sponsor').show();
-        }
-    }
-
-    // ========== SERVICE MANAGEMENT ==========
-    function setupServiceManagement() {
-        $('#add-service-btn').on('click', addService);
-        $(document).on('click', '.remove-service', function() {
-            removeService($(this).closest('.service-item'));
-        });
-    }
-
-    function addService() {
-        const serviceIndex = state.serviceIndex;
-        
-        const serviceHtml = `
-            <div class="service-item" data-service-index="${serviceIndex}">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Service/Amenity Name</label>
-                        <input type="text" name="services[${serviceIndex}][name]" class="form-control" 
-                               placeholder="e.g., Food Vendors, Parking">
-                    </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" name="services[${serviceIndex}][description]" class="form-control" 
-                               placeholder="e.g., Multiple food options available">
-                    </div>
-                    <button type="button" class="btn-danger btn-sm remove-service">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#services-section').append(serviceHtml);
-        state.serviceIndex++;
-        
-        updateServiceRemoveButtons();
-    }
-
-    function removeService($serviceItem) {
-        $serviceItem.remove();
-        updateServiceNumbers();
-        updateServiceRemoveButtons();
-    }
-
-    function updateServiceNumbers() {
-        $('#services-section .service-item').each(function(index) {
-            $(this).attr('data-service-index', index);
-            
-            $(this).find('input').each(function() {
-                const $element = $(this);
-                const name = $element.attr('name');
-                if (name && name.includes('services[')) {
-                    const newName = name.replace(/services\[\d+\]/, `services[${index}]`);
-                    $element.attr('name', newName);
-                }
-            });
-        });
-    }
-
-    function updateServiceRemoveButtons() {
-        const serviceCount = $('#services-section .service-item').length;
-        
-        if (serviceCount <= 1) {
-            $('.remove-service').hide();
-        } else {
-            $('.remove-service').show();
-        }
-    }
-
-    // ========== DATE VALIDATION ==========
-    function setupDateValidation() {
-        $('#event-start-date, #event-end-date').on('change', function() {
-            validateDates();
-        });
-    }
-
-    function validateDates() {
-        const startDate = $('#event-start-date').val();
-        const endDate = $('#event-end-date').val();
-        
-        if (startDate && endDate) {
-            const start = new Date(startDate);
-            const end = new Date(endDate);
-            
-            if (end < start) {
-                showNotification('error', 'End date cannot be before start date');
-                $('#event-end-date').val('');
-                $('#event-end-date').addClass('input-error');
-            } else {
-                $('#event-end-date').removeClass('input-error');
-            }
-        }
-    }
-
-    // ========== FORM VALIDATION ==========
-    function setupFormValidation() {
-        $(document).on('input', '.ticket-price', function() {
-            const value = parseFloat($(this).val());
-            if (value < 0) {
-                $(this).val('');
-                showNotification('error', 'Price cannot be negative');
+        // Back button
+        $('#backBtn').on('click', function() {
+            if (confirm('Are you sure you want to leave? Your changes will be saved as a draft.')) {
+                saveDraft();
+                window.history.back();
             }
         });
 
-        $('#event-latitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -90 || value > 90)) {
-                $(this).val('');
-                showNotification('error', 'Latitude must be between -90 and 90');
+        // Save draft
+        $('#saveDraftBtn').on('click', function() {
+            saveDraft();
+            showNotification('Draft saved successfully!', 'success');
+        });
+
+        // Form submission
+        $('#addEventForm').on('submit', handleSubmit);
+
+        // Character counters
+        $('#title').on('input', function() {
+            updateCharCount(this, 'titleCount');
+        });
+
+        $('#description').on('input', function() {
+            updateCharCount(this, 'descCount');
+        });
+
+        // Date validation
+        $('#start_date, #end_date').on('change', validateDates);
+
+        // Auto-fill available tickets from capacity
+        $('#capacity').on('change', function() {
+            const capacity = $(this).val();
+            if (capacity && !$('#available_tickets').val()) {
+                $('#available_tickets').val(capacity);
             }
         });
 
-        $('#event-longitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -180 || value > 180)) {
-                $(this).val('');
-                showNotification('error', 'Longitude must be between -180 and 180');
-            }
-        });
+        // Image upload
+        setupImageUpload();
+
+        // Tags input
+        setupTagsInput();
+        
+        // Schedule items
+        $('#addScheduleItem').on('click', addScheduleItem);
+        
+        // FAQ items
+        $('#addFaqItem').on('click', addFaqItem);
     }
 
-    function validateForm() {
+    // Step Navigation
+    function goToStep(step) {
+        if (step < 1 || step > totalSteps) return;
+
+        // Hide current step
+        $(`.form-step[data-step="${currentStep}"]`).removeClass('active');
+
+        // Show next step
+        currentStep = step;
+        $(`.form-step[data-step="${currentStep}"]`).addClass('active');
+
+        // Update progress
+        updateProgress();
+
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+        const progress = (currentStep / totalSteps) * 100;
+        $('#progressFill').css('width', progress + '%');
+    }
+
+    // Validation
+    function validateStep(step) {
         let isValid = true;
-        const errors = [];
+        const $step = $(`.form-step[data-step="${step}"]`);
 
-        // Validate basic information
-        const requiredFields = [
-            { selector: '#event-title', name: 'Event Title' },
-            { selector: '#event-category', name: 'Category' },
-            { selector: '#event-description', name: 'Description' },
-            { selector: '#event-organizer', name: 'Organizer Name' },
-            { selector: '#event-location', name: 'Location Name' },
-            { selector: '#event-address', name: 'Address' },
-            { selector: '#event-city', name: 'City' },
-            { selector: '#event-country', name: 'Country' },
-            { selector: '#event-start-date', name: 'Start Date' },
-            { selector: '#event-end-date', name: 'End Date' },
-            { selector: '#event-start-time', name: 'Start Time' },
-            { selector: '#event-end-time', name: 'End Time' },
-            { selector: '#company-name', name: 'Company Name' },
-            { selector: '#company-email', name: 'Contact Email' },
-            { selector: '#company-phone', name: 'Contact Phone' }
-        ];
+        // Clear previous errors
+        $step.find('.form-control').removeClass('error');
+        $step.find('.error-message').removeClass('show').text('');
 
-        requiredFields.forEach(field => {
-            const value = $(field.selector).val();
-            if (!value || value.trim() === '') {
-                errors.push(`${field.name} is required`);
-                $(field.selector).addClass('input-error');
+        // Get required fields in current step
+        const $requiredFields = $step.find('[required]');
+
+        $requiredFields.each(function() {
+            const $field = $(this);
+            const fieldName = $field.siblings('label').text().replace('*', '').trim();
+
+            if (!$field.val() || $field.val().trim() === '') {
+                showFieldError($field, `${fieldName} is required`);
                 isValid = false;
-            } else {
-                $(field.selector).removeClass('input-error');
             }
         });
 
-        // Validate email format
-        const email = $('#company-email').val();
-        if (email && !isValidEmail(email)) {
-            errors.push('Please enter a valid email address');
-            $('#company-email').addClass('input-error');
-            isValid = false;
-        }
-
-        // Validate dates
-        const startDate = new Date($('#event-start-date').val());
-        const endDate = new Date($('#event-end-date').val());
-        
-        if (endDate < startDate) {
-            errors.push('End date cannot be before start date');
-            $('#event-end-date').addClass('input-error');
-            isValid = false;
-        }
-
-        // Validate tickets
-        const tickets = $('#tickets-section .package-item');
-        if (tickets.length === 0) {
-            errors.push('At least one ticket type is required');
-            isValid = false;
-        } else {
-            tickets.each(function(index) {
-                const $ticket = $(this);
-                const type = $ticket.find('.ticket-type').val();
-                const price = $ticket.find('.ticket-price').val();
-                const ageGroup = $ticket.find('.ticket-age-group').val();
-                const description = $ticket.find('.ticket-description').val();
-                
-                if (!type || type.trim() === '') {
-                    errors.push(`Ticket #${index + 1}: Ticket type is required`);
-                    $ticket.find('.ticket-type').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!price || parseFloat(price) <= 0) {
-                    errors.push(`Ticket #${index + 1}: Valid price is required`);
-                    $ticket.find('.ticket-price').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!ageGroup) {
-                    errors.push(`Ticket #${index + 1}: Age group is required`);
-                    $ticket.find('.ticket-age-group').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!description || description.trim() === '') {
-                    errors.push(`Ticket #${index + 1}: Description is required`);
-                    $ticket.find('.ticket-description').addClass('input-error');
-                    isValid = false;
-                }
-            });
-        }
-
-        // Validate agenda
-        const agendaItems = $('#agenda-section .agenda-item-form');
-        if (agendaItems.length === 0) {
-            errors.push('At least one agenda item is required');
-            isValid = false;
-        } else {
-            agendaItems.each(function(index) {
-                const $agenda = $(this);
-                const time = $agenda.find('input[name*="[agendaTime]"]').val();
-                const location = $agenda.find('input[name*="[location]"]').val();
-                const description = $agenda.find('textarea[name*="[description]"]').val();
-                
-                if (!time) {
-                    errors.push(`Agenda Item #${index + 1}: Time is required`);
-                    $agenda.find('input[name*="[agendaTime]"]').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!location || location.trim() === '') {
-                    errors.push(`Agenda Item #${index + 1}: Location is required`);
-                    $agenda.find('input[name*="[location]"]').addClass('input-error');
-                    isValid = false;
-                }
-                
-                if (!description || description.trim() === '') {
-                    errors.push(`Agenda Item #${index + 1}: Description is required`);
-                    $agenda.find('textarea[name*="[description]"]').addClass('input-error');
-                    isValid = false;
-                }
-            });
-        }
-
-        // Validate images
-        if (state.uploadedFiles.length === 0) {
-            errors.push('At least one image is required');
-            $('#image-upload-area').addClass('has-error');
-            isValid = false;
+        // Step-specific validation
+        switch(step) {
+            case 1:
+                isValid = validateBasicInfo() && isValid;
+                break;
+            case 2:
+                isValid = validateDateTime() && isValid;
+                break;
+            case 3:
+                isValid = validateTicketing() && isValid;
+                break;
         }
 
         if (!isValid) {
-            const firstError = $('.input-error, .has-error').first();
-            if (firstError.length) {
-                $('html, body').animate({
-                    scrollTop: firstError.offset().top - 100
-                }, 500);
-            }
-            
-            showNotification('error', 'Please fix the following errors:\n\n' + errors.join('\n'));
+            showNotification('Please fix the errors before continuing', 'error');
         }
 
         return isValid;
     }
 
-    // ========== EVENT LISTENERS ==========
-    function setupEventListeners() {
-        $('#add-event-form').on('submit', function(e) {
+    function validateBasicInfo() {
+        let isValid = true;
+
+        // Title length
+        const title = $('#title').val();
+        if (title.length < 5) {
+            showFieldError($('#title'), 'Title must be at least 5 characters');
+            isValid = false;
+        }
+
+        // Description length
+        const description = $('#description').val();
+        if (description.length < 20) {
+            showFieldError($('#description'), 'Description must be at least 20 characters');
+            isValid = false;
+        }
+
+        // Category selected
+        if (!$('#category_id').val()) {
+            showFieldError($('#category_id'), 'Please select a category');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateDateTime() {
+        let isValid = true;
+
+        const startDate = $('#start_date').val();
+        const endDate = $('#end_date').val();
+        const today = new Date().toISOString().split('T')[0];
+
+        // Start date must be today or future
+        if (startDate < today) {
+            showFieldError($('#start_date'), 'Start date cannot be in the past');
+            isValid = false;
+        }
+
+        // End date must be >= start date
+        if (endDate < startDate) {
+            showFieldError($('#end_date'), 'End date must be after or equal to start date');
+            isValid = false;
+        }
+
+        // If times are provided, validate them
+        const startTime = $('#start_time').val();
+        const endTime = $('#end_time').val();
+
+        if (startTime && endTime && startDate === endDate) {
+            if (endTime <= startTime) {
+                showFieldError($('#end_time'), 'End time must be after start time');
+                isValid = false;
+            }
+        }
+
+        // City is required
+        if (!$('#city').val()) {
+            showFieldError($('#city'), 'City is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateTicketing() {
+        let isValid = true;
+
+        const capacity = parseInt($('#capacity').val());
+        const availableTickets = parseInt($('#available_tickets').val());
+
+        // If available tickets is set, it cannot exceed capacity
+        if (capacity && availableTickets && availableTickets > capacity) {
+            showFieldError($('#available_tickets'), 'Available tickets cannot exceed capacity');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateDates() {
+        const startDate = $('#start_date').val();
+        const endDate = $('#end_date').val();
+        const today = new Date().toISOString().split('T')[0];
+
+        $('#start_date').removeClass('error');
+        $('#end_date').removeClass('error');
+        $('#startDateError, #endDateError').removeClass('show');
+
+        if (startDate && startDate < today) {
+            showFieldError($('#start_date'), 'Start date cannot be in the past');
+        }
+
+        if (startDate && endDate && endDate < startDate) {
+            showFieldError($('#end_date'), 'End date must be after or equal to start date');
+        }
+    }
+
+    function showFieldError($field, message) {
+        $field.addClass('error');
+        const errorId = $field.attr('id') + 'Error';
+        $('#' + errorId).text(message).addClass('show');
+    }
+
+    // Character Count
+    function updateCharCount(input, counterId) {
+        const count = $(input).val().length;
+        $('#' + counterId).text(count);
+    }
+
+    // Image Upload - FIXED VERSION
+    function setupImageUpload() {
+        const $uploadZone = $('#uploadZone');
+        const $fileInput = $('#eventImages');
+
+        console.log('Setting up image upload');
+
+        // Click to upload
+        $uploadZone.on('click', function(e) {
             e.preventDefault();
-            submitEvent();
+            console.log('Upload zone clicked');
+            $fileInput.trigger('click');
         });
 
-        $(document).on('input change', '.input-error', function() {
-            $(this).removeClass('input-error');
+        // Drag and drop
+        $uploadZone.on('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).addClass('drag-over');
+        });
+
+        $uploadZone.on('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).removeClass('drag-over');
+        });
+
+        $uploadZone.on('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).removeClass('drag-over');
+            
+            console.log('Files dropped');
+            const files = e.originalEvent.dataTransfer.files;
+            handleImageFiles(files);
+        });
+
+        // File input change
+        $fileInput.on('change', function(e) {
+            console.log('File input changed');
+            console.log('Files selected:', this.files.length);
+            if (this.files.length > 0) {
+                handleImageFiles(this.files);
+            }
         });
     }
 
-    // ========== FORM SUBMISSION ==========
-    function submitEvent() {
-        if (!validateForm()) {
+    function handleImageFiles(files) {
+        const maxFiles = 10;
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+        console.log('Processing', files.length, 'files');
+
+        // Check if would exceed max files
+        if (uploadedImages.length + files.length > maxFiles) {
+            showNotification(`Maximum ${maxFiles} images allowed`, 'error');
             return;
         }
 
-        const formData = new FormData();
-        
-        // Add basic information
-        formData.append('title', $('#event-title').val().trim());
-        formData.append('categoryId', $('#event-category').val());
-        formData.append('description', $('#event-description').val().trim());
-        formData.append('theme', $('#event-theme').val().trim());
-        formData.append('ageRestriction', $('#event-age-restriction').val().trim());
-        formData.append('dressCode', $('#event-dress-code').val().trim());
-        formData.append('organizer', $('#event-organizer').val().trim());
-        
-        // Add location information
-        formData.append('locationName', $('#event-location').val().trim());
-        formData.append('address', $('#event-address').val().trim());
-        formData.append('city', $('#event-city').val().trim());
-        formData.append('stateProvince', $('#event-state').val().trim());
-        formData.append('country', $('#event-country').val().trim());
-        formData.append('postalCode', $('#event-postal-code').val().trim());
-        
-        const latitude = $('#event-latitude').val();
-        const longitude = $('#event-longitude').val();
-        if (latitude) formData.append('latitude', latitude);
-        if (longitude) formData.append('longitude', longitude);
-        
-        // Add date and time information
-        formData.append('startingDate', $('#event-start-date').val());
-        formData.append('endingDate', $('#event-end-date').val());
-        formData.append('startTime', $('#event-start-time').val());
-        formData.append('endTime', $('#event-end-time').val());
-        
-        // Add tickets
-        const tickets = [];
-        $('#tickets-section .package-item').each(function() {
-            const $ticket = $(this);
-            const ticketData = {
-                ticketType: $ticket.find('.ticket-type').val().trim(),
-                price: parseFloat($ticket.find('.ticket-price').val()),
-                ageGroup: $ticket.find('.ticket-age-group').val(),
-                isActive: $ticket.find('select[name*="[isActive]"]').val() === 'true',
-                description: $ticket.find('.ticket-description').val().trim()
-            };
-            tickets.push(ticketData);
-        });
-        formData.append('tickets', JSON.stringify(tickets));
-        
-        // Add agenda
-        const agenda = [];
-        $('#agenda-section .agenda-item-form').each(function() {
-            const $agenda = $(this);
-            const agendaData = {
-                agendaTime: $agenda.find('input[name*="[agendaTime]"]').val(),
-                location: $agenda.find('input[name*="[location]"]').val().trim(),
-                description: $agenda.find('textarea[name*="[description]"]').val().trim(),
-                speaker: $agenda.find('input[name*="[speaker]"]').val().trim() || null
-            };
-            agenda.push(agendaData);
-        });
-        formData.append('agenda', JSON.stringify(agenda));
-        
-        // Add sponsors
-        const sponsors = [];
-        $('#sponsors-section .service-item').each(function() {
-            const companyName = $(this).find('input[name*="[companyName]"]').val();
-            const website = $(this).find('input[name*="[website]"]').val();
-            
-            if (companyName && companyName.trim() !== '') {
-                sponsors.push({
-                    companyName: companyName.trim(),
-                    website: website.trim()
-                });
+        let processedCount = 0;
+        const filesToProcess = Array.from(files);
+
+        filesToProcess.forEach((file, index) => {
+            console.log('Processing file:', file.name, file.type, file.size);
+
+            // Validate file type
+            if (!allowedTypes.includes(file.type.toLowerCase())) {
+                showNotification(`${file.name} is not a valid image type. Use JPG, PNG, or WebP.`, 'error');
+                processedCount++;
+                return;
             }
+
+            // Validate file size
+            if (file.size > maxSize) {
+                showNotification(`${file.name} exceeds 5MB limit`, 'error');
+                processedCount++;
+                return;
+            }
+
+            // Read and preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                console.log('File loaded:', file.name);
+                
+                const imageData = {
+                    file: file,
+                    url: e.target.result,
+                    isPrimary: uploadedImages.length === 0, // First image is primary
+                    caption: ''
+                };
+
+                uploadedImages.push(imageData);
+                processedCount++;
+
+                // Render after all files processed
+                if (processedCount === filesToProcess.length) {
+                    renderImagePreview();
+                    showNotification(`${uploadedImages.length} image(s) ready`, 'success');
+                }
+            };
+
+            reader.onerror = function(error) {
+                console.error('Error reading file:', error);
+                showNotification(`Error reading ${file.name}`, 'error');
+                processedCount++;
+            };
+
+            reader.readAsDataURL(file);
         });
-        if (sponsors.length > 0) {
-            formData.append('sponsors', JSON.stringify(sponsors));
+    }
+
+    function renderImagePreview() {
+        const $container = $('#imagePreviewContainer');
+        $container.empty();
+
+        console.log('Rendering', uploadedImages.length, 'images');
+
+        if (uploadedImages.length === 0) {
+            $container.html(`
+                <div class="empty-state" style="grid-column: 1/-1;">
+                    <i class="fas fa-images"></i>
+                    <p>No images uploaded yet</p>
+                </div>
+            `);
+            return;
+        }
+
+        uploadedImages.forEach((image, index) => {
+            const $preview = $(`
+                <div class="image-preview-item" data-index="${index}" draggable="true">
+                    <img src="${image.url}" alt="Preview ${index + 1}">
+                    <div class="drag-handle" title="Drag to reorder">
+                        <i class="fas fa-grip-vertical"></i>
+                    </div>
+                    <button type="button" class="remove-image" data-index="${index}" title="Remove image">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    ${image.isPrimary ? 
+                        '<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>' : 
+                        `<button type="button" class="set-primary" data-index="${index}">Set as Primary</button>`
+                    }
+                    <div class="image-overlay">
+                        <input type="text" class="caption-input" data-index="${index}" 
+                               placeholder="Add caption (optional)" value="${image.caption}">
+                    </div>
+                </div>
+            `);
+
+            $container.append($preview);
+        });
+
+        // Remove image
+        $('.remove-image').on('click', function(e) {
+            e.stopPropagation();
+            const index = $(this).data('index');
+            removeImage(index);
+        });
+
+        // Set primary
+        $('.set-primary').on('click', function(e) {
+            e.stopPropagation();
+            const index = $(this).data('index');
+            setPrimaryImage(index);
+        });
+
+        // Caption input
+        $('.caption-input').on('change', function() {
+            const index = $(this).data('index');
+            uploadedImages[index].caption = $(this).val();
+        });
+
+        // Drag and drop reordering
+        setupImageDragDrop();
+    }
+
+    function removeImage(index) {
+        console.log('Removing image at index:', index);
+        uploadedImages.splice(index, 1);
+        
+        // If removed image was primary and there are still images, make first one primary
+        if (uploadedImages.length > 0 && !uploadedImages.some(img => img.isPrimary)) {
+            uploadedImages[0].isPrimary = true;
         }
         
-        // Add services/amenities
-        const services = [];
-        $('#services-section .service-item').each(function() {
-            const name = $(this).find('input[name*="[name]"]').val();
-            const description = $(this).find('input[name*="[description]"]').val();
+        renderImagePreview();
+        showNotification('Image removed', 'info');
+    }
+
+    function setPrimaryImage(index) {
+        console.log('Setting primary image:', index);
+        uploadedImages.forEach((img, i) => {
+            img.isPrimary = (i === index);
+        });
+        renderImagePreview();
+        showNotification('Primary image updated', 'success');
+    }
+
+    function setupImageDragDrop() {
+        let draggedIndex = null;
+
+        $('.image-preview-item').on('dragstart', function(e) {
+            draggedIndex = $(this).data('index');
+            $(this).addClass('dragging');
+        });
+
+        $('.image-preview-item').on('dragend', function() {
+            $(this).removeClass('dragging');
+        });
+
+        $('.image-preview-item').on('dragover', function(e) {
+            e.preventDefault();
+        });
+
+        $('.image-preview-item').on('drop', function(e) {
+            e.preventDefault();
+            const dropIndex = $(this).data('index');
             
-            if (name && name.trim() !== '') {
-                services.push({
-                    name: name.trim(),
-                    description: description.trim()
-                });
+            if (draggedIndex !== null && draggedIndex !== dropIndex) {
+                // Reorder images
+                const draggedImage = uploadedImages[draggedIndex];
+                uploadedImages.splice(draggedIndex, 1);
+                uploadedImages.splice(dropIndex, 0, draggedImage);
+                
+                renderImagePreview();
+                showNotification('Images reordered', 'info');
             }
         });
-        if (services.length > 0) {
-            formData.append('services', JSON.stringify(services));
+    }
+
+    // Tags Input
+    function setupTagsInput() {
+        $('#tagsInput').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tag = $(this).val().trim().toLowerCase();
+                
+                if (tag && !tags.includes(tag)) {
+                    if (tags.length >= 20) {
+                        showNotification('Maximum 20 tags allowed', 'warning');
+                        return;
+                    }
+                    tags.push(tag);
+                    renderTags();
+                    $(this).val('');
+                    showNotification('Tag added', 'success');
+                }
+            }
+        });
+    }
+
+    function renderTags() {
+        const $container = $('#tagsContainer');
+        $container.empty();
+
+        if (tags.length === 0) {
+            return;
         }
-        
-        // Add health & security
-        formData.append('healthSecurity', $('#event-health-security').val().trim());
-        
-        // Add organizer information
-        formData.append('companyName', $('#company-name').val().trim());
-        formData.append('website', $('#company-website').val().trim());
-        formData.append('contactEmail', $('#company-email').val().trim());
-        formData.append('contactPhone', $('#company-phone').val().trim());
-        formData.append('companyDescription', $('#company-description').val().trim());
-        
-        // Add images
-        state.uploadedFiles.forEach((file, index) => {
-            formData.append('images', file);
-            if (index === state.primaryImageIndex) {
-                formData.append('primaryImageIndex', index);
-            }
+
+        tags.forEach((tag, index) => {
+            const $tag = $(`
+                <div class="tag-item">
+                    <span>${tag}</span>
+                    <button type="button" data-index="${index}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `);
+
+            $container.append($tag);
         });
+
+        // Remove tag
+        $('.tag-item button').on('click', function() {
+            const index = $(this).data('index');
+            tags.splice(index, 1);
+            renderTags();
+            showNotification('Tag removed', 'info');
+        });
+    }
+
+    // Schedule Items Management
+    function addScheduleItem() {
+        const itemNumber = scheduleItems.length + 1;
+        const item = {
+            id: Date.now(),
+            date: '',
+            start_time: '',
+            end_time: '',
+            title: '',
+            description: '',
+            location: '',
+            performers_speakers: ''
+        };
+
+        scheduleItems.push(item);
+        renderScheduleItems();
+        showNotification('Schedule item added', 'success');
+    }
+
+    function renderScheduleItems() {
+        const $container = $('#scheduleItemsContainer');
+        $container.empty();
+
+        if (scheduleItems.length === 0) {
+            $container.html(`
+                <div class="empty-state">
+                    <i class="fas fa-calendar-alt"></i>
+                    <p>No schedule items yet. Click "Add Schedule Item" to get started.</p>
+                </div>
+            `);
+            return;
+        }
+
+        scheduleItems.forEach((item, index) => {
+            const $item = $(`
+                <div class="dynamic-item" data-id="${item.id}">
+                    <div class="dynamic-item-header">
+                        <span class="dynamic-item-number">Schedule Item #${index + 1}</span>
+                        <button type="button" class="btn-remove-item" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" class="form-control schedule-date" 
+                                   data-index="${index}" value="${item.date}">
+                        </div>
+                        <div class="form-group">
+                            <label>Start Time</label>
+                            <input type="time" class="form-control schedule-start-time" 
+                                   data-index="${index}" value="${item.start_time}">
+                        </div>
+                        <div class="form-group">
+                            <label>End Time</label>
+                            <input type="time" class="form-control schedule-end-time" 
+                                   data-index="${index}" value="${item.end_time}">
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" class="form-control schedule-location" 
+                                   data-index="${index}" placeholder="Specific location" 
+                                   value="${item.location}">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Title</label>
+                            <input type="text" class="form-control schedule-title" 
+                                   data-index="${index}" placeholder="Session title" 
+                                   value="${item.title}">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Description</label>
+                            <textarea class="form-control schedule-description" 
+                                      data-index="${index}" rows="2" 
+                                      placeholder="Session details">${item.description}</textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Performers/Speakers</label>
+                            <input type="text" class="form-control schedule-performers" 
+                                   data-index="${index}" 
+                                   placeholder="Comma-separated names" 
+                                   value="${item.performers_speakers}">
+                        </div>
+                    </div>
+                </div>
+            `);
+
+            $container.append($item);
+        });
+
+        // Remove item
+        $('.btn-remove-item').on('click', function() {
+            const index = $(this).data('index');
+            scheduleItems.splice(index, 1);
+            renderScheduleItems();
+            showNotification('Schedule item removed', 'info');
+        });
+
+        // Update values
+        $('.schedule-date').on('change', function() {
+            scheduleItems[$(this).data('index')].date = $(this).val();
+        });
+        $('.schedule-start-time').on('change', function() {
+            scheduleItems[$(this).data('index')].start_time = $(this).val();
+        });
+        $('.schedule-end-time').on('change', function() {
+            scheduleItems[$(this).data('index')].end_time = $(this).val();
+        });
+        $('.schedule-title').on('input', function() {
+            scheduleItems[$(this).data('index')].title = $(this).val();
+        });
+        $('.schedule-description').on('input', function() {
+            scheduleItems[$(this).data('index')].description = $(this).val();
+        });
+        $('.schedule-location').on('input', function() {
+            scheduleItems[$(this).data('index')].location = $(this).val();
+        });
+        $('.schedule-performers').on('input', function() {
+            scheduleItems[$(this).data('index')].performers_speakers = $(this).val();
+        });
+    }
+
+    // FAQ Items Management
+    function addFaqItem() {
+        const item = {
+            id: Date.now(),
+            question: '',
+            answer: '',
+            sort_order: faqItems.length
+        };
+
+        faqItems.push(item);
+        renderFaqItems();
+        showNotification('FAQ added', 'success');
+    }
+
+    function renderFaqItems() {
+        const $container = $('#faqItemsContainer');
+        $container.empty();
+
+        if (faqItems.length === 0) {
+            $container.html(`
+                <div class="empty-state">
+                    <i class="fas fa-question-circle"></i>
+                    <p>No FAQs yet. Click "Add FAQ" to get started.</p>
+                </div>
+            `);
+            return;
+        }
+
+        faqItems.forEach((item, index) => {
+            const $item = $(`
+                <div class="dynamic-item" data-id="${item.id}">
+                    <div class="dynamic-item-header">
+                        <span class="dynamic-item-number">FAQ #${index + 1}</span>
+                        <button type="button" class="btn-remove-item" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label>Question</label>
+                            <input type="text" class="form-control faq-question" 
+                                   data-index="${index}" 
+                                   placeholder="What is your question?" 
+                                   value="${item.question}">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Answer</label>
+                            <textarea class="form-control faq-answer" 
+                                      data-index="${index}" rows="3" 
+                                      placeholder="Provide a detailed answer">${item.answer}</textarea>
+                        </div>
+                    </div>
+                </div>
+            `);
+
+            $container.append($item);
+        });
+
+        // Remove item
+        $('.btn-remove-item').on('click', function() {
+            const index = $(this).data('index');
+            faqItems.splice(index, 1);
+            renderFaqItems();
+            showNotification('FAQ removed', 'info');
+        });
+
+        // Update values
+        $('.faq-question').on('input', function() {
+            faqItems[$(this).data('index')].question = $(this).val();
+        });
+        $('.faq-answer').on('input', function() {
+            faqItems[$(this).data('index')].answer = $(this).val();
+        });
+    }
+
+    // Form Submission
+    function handleSubmit(e) {
+        e.preventDefault();
+
+        console.log('Form submitted');
+
+        // Final validation
+        if (!validateAllSteps()) {
+            return false;
+        }
+
+        // Check if at least one image is uploaded
+        if (uploadedImages.length === 0) {
+            showNotification('Please upload at least one image', 'error');
+            goToStep(4);
+            return false;
+        }
+
+        // Prepare form data
+        const formDataToSend = new FormData();
+
+        // Basic info
+        formDataToSend.append('title', $('#title').val().trim());
+        formDataToSend.append('description', $('#description').val().trim());
+        formDataToSend.append('long_description', $('#long_description').val().trim());
+        formDataToSend.append('category_id', $('#category_id').val());
+        formDataToSend.append('status', $('#status').val());
+
+        // Generate slug from title
+        const slug = $('#title').val().trim().toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        formDataToSend.append('slug', slug);
+
+        // Date & time
+        formDataToSend.append('start_date', $('#start_date').val());
+        formDataToSend.append('end_date', $('#end_date').val());
+        formDataToSend.append('start_time', $('#start_time').val() || null);
+        formDataToSend.append('end_time', $('#end_time').val() || null);
+        formDataToSend.append('timezone', $('#timezone').val());
+
+        // Location
+        formDataToSend.append('venue_name', $('#venue_name').val().trim());
+        formDataToSend.append('venue_address', $('#venue_address').val().trim());
+        formDataToSend.append('city', $('#city').val().trim());
+        formDataToSend.append('state_province', $('#state_province').val().trim());
+        formDataToSend.append('country', $('#country').val().trim());
         
-        // Show loading state
-        const submitBtn = $('#submit-btn');
-        const originalHtml = submitBtn.html();
-        submitBtn.html('<span class="spinner"></span> Creating Event...').prop('disabled', true);
+        const latitude = $('#latitude').val();
+        const longitude = $('#longitude').val();
+        if (latitude) formDataToSend.append('latitude', latitude);
+        if (longitude) formDataToSend.append('longitude', longitude);
+
+        // Tickets & capacity
+        const capacity = $('#capacity').val();
+        const availableTickets = $('#available_tickets').val();
+        if (capacity) formDataToSend.append('capacity', capacity);
+        if (availableTickets) formDataToSend.append('available_tickets', availableTickets);
         
-        $('#add-event-form').find('input, select, textarea, button').prop('disabled', true);
+        // Pricing JSON
+        const pricing = {
+            currency: 'NAD'
+        };
+        const priceGeneral = $('#price_general').val();
+        const priceVip = $('#price_vip').val();
+        const priceEarlyBird = $('#price_early_bird').val();
         
-        // Submit the form
+        if (priceGeneral) pricing.general = parseFloat(priceGeneral);
+        if (priceVip) pricing.vip = parseFloat(priceVip);
+        if (priceEarlyBird) pricing.early_bird = parseFloat(priceEarlyBird);
+        
+        formDataToSend.append('pricing', JSON.stringify(pricing));
+
+        const ageRestriction = $('#age_restriction').val();
+        if (ageRestriction) formDataToSend.append('age_restriction', ageRestriction);
+        formDataToSend.append('featured', $('#featured').is(':checked') ? 1 : 0);
+
+        // Tags JSON
+        if (tags.length > 0) {
+            formDataToSend.append('tags', JSON.stringify(tags));
+        }
+
+        // Images JSON array
+        const imagesData = uploadedImages.map((img, index) => ({
+            url: '', // Will be filled by backend after upload
+            caption: img.caption,
+            is_primary: img.isPrimary
+        }));
+        formDataToSend.append('images_data', JSON.stringify(imagesData));
+
+        // Actual image files
+        uploadedImages.forEach((image, index) => {
+            formDataToSend.append(`image_${index}`, image.file);
+        });
+        formDataToSend.append('images_count', uploadedImages.length);
+
+        // Schedule items (if any)
+        if (scheduleItems.length > 0) {
+            formDataToSend.append('schedule_items', JSON.stringify(scheduleItems));
+        }
+
+        // FAQ items (if any)
+        if (faqItems.length > 0) {
+            formDataToSend.append('faq_items', JSON.stringify(faqItems));
+        }
+
+        // Additional info
+        const cancellationPolicy = $('#cancellation_policy').val().trim();
+        const termsConditions = $('#terms_and_conditions').val().trim();
+        const accessibilityInfo = $('#accessibility_info').val().trim();
+        const parkingInfo = $('#parking_info').val().trim();
+        const publicTransportInfo = $('#public_transport_info').val().trim();
+        
+        if (cancellationPolicy) formDataToSend.append('cancellation_policy', cancellationPolicy);
+        if (termsConditions) formDataToSend.append('terms_and_conditions', termsConditions);
+        if (accessibilityInfo) formDataToSend.append('accessibility_info', accessibilityInfo);
+        if (parkingInfo) formDataToSend.append('parking_info', parkingInfo);
+        if (publicTransportInfo) formDataToSend.append('public_transport_info', publicTransportInfo);
+
+        // Contact info JSON
+        const contactInfo = {};
+        const contactEmail = $('#contact_email').val().trim();
+        const contactPhone = $('#contact_phone').val().trim();
+        const contactWebsite = $('#contact_website').val().trim();
+        
+        if (contactEmail) contactInfo.email = contactEmail;
+        if (contactPhone) contactInfo.phone = contactPhone;
+        if (contactWebsite) contactInfo.website = contactWebsite;
+        
+        if (Object.keys(contactInfo).length > 0) {
+            formDataToSend.append('contact_info', JSON.stringify(contactInfo));
+        }
+
+        // Social media JSON
+        const socialMedia = {};
+        const socialFacebook = $('#social_facebook').val().trim();
+        const socialInstagram = $('#social_instagram').val().trim();
+        const socialTwitter = $('#social_twitter').val().trim();
+        
+        if (socialFacebook) socialMedia.facebook = socialFacebook;
+        if (socialInstagram) socialMedia.instagram = socialInstagram;
+        if (socialTwitter) socialMedia.twitter = socialTwitter;
+        
+        if (Object.keys(socialMedia).length > 0) {
+            formDataToSend.append('social_media', JSON.stringify(socialMedia));
+        }
+
+        // Submit
+        submitForm(formDataToSend);
+    }
+
+    function validateAllSteps() {
+        for (let step = 1; step <= 3; step++) {
+            if (!validateStep(step)) {
+                goToStep(step);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function submitForm(formData) {
+        $('#loadingOverlay').addClass('show');
+        $('#submitBtn').prop('disabled', true);
+
+        console.log('Submitting form to API...');
+
         $.ajax({
-            url: '/api/events',
-            method: 'POST',
+            url: '/api/events/create',
+            type: 'POST',
             data: formData,
             processData: false,
             contentType: false,
             success: function(response) {
-                showNotification('success', 'Event created successfully!');
+                console.log('Success:', response);
+                $('#loadingOverlay').removeClass('show');
+                showNotification('Event created successfully!', 'success');
                 
-                setTimeout(function() {
-                    window.location.href = '/events/' + response.eventId;
+                // Clear draft
+                localStorage.removeItem('eventDraft');
+                
+                // Redirect to event page
+                setTimeout(() => {
+                    if (response.event_id) {
+                        window.location.href = '/events/' + response.event_id;
+                    } else {
+                        window.location.href = '/events';
+                    }
                 }, 1500);
             },
-            error: function(xhr, status, error) {
-                console.error('Error creating event:', error);
+            error: function(xhr) {
+                console.error('Error:', xhr);
+                $('#loadingOverlay').removeClass('show');
+                $('#submitBtn').prop('disabled', false);
                 
-                let errorMessage = 'Failed to create event. Please try again.';
-                
+                let error = 'An error occurred. Please try again.';
                 if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
-                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    errorMessage = 'Validation errors:\n' + 
-                        xhr.responseJSON.errors.map(e => `- ${e.message}`).join('\n');
+                    error = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        error = response.message || error;
+                    } catch (e) {
+                        console.error('Could not parse error response');
+                    }
                 }
                 
-                showNotification('error', errorMessage);
-                
-                $('#add-event-form').find('input, select, textarea, button').prop('disabled', false);
-                submitBtn.html(originalHtml).prop('disabled', false);
+                showNotification(error, 'error');
             }
         });
     }
 
-    // ========== HELPER FUNCTIONS ==========
-    function formatFileSize(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-
-    function truncateFileName(fileName, maxLength) {
-        if (fileName.length <= maxLength) return fileName;
-        
-        const extension = fileName.split('.').pop();
-        const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
-        const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 4) + '...';
-        
-        return truncatedName + '.' + extension;
-    }
-
-    function isValidEmail(email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    }
-
-    function showNotification(type, message) {
-        $('.notification').remove();
-        
-        const iconMap = {
-            success: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-            error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
-            warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
-            info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+    // Draft Management
+    function saveDraft() {
+        const draftData = {
+            step: currentStep,
+            formData: $('#addEventForm').serializeArray(),
+            tags: tags,
+            scheduleItems: scheduleItems,
+            faqItems: faqItems,
+            timestamp: new Date().toISOString()
         };
-        
-        const notification = $(`
-            <div class="notification notification-${type}">
-                <div class="notification-icon">${iconMap[type]}</div>
-                <div class="notification-content">
-                    <div class="notification-message">${message.replace(/\n/g, '<br>')}</div>
-                </div>
-                <button class="notification-close">&times;</button>
+
+        try {
+            localStorage.setItem('eventDraft', JSON.stringify(draftData));
+            console.log('Draft saved');
+        } catch (e) {
+            console.error('Error saving draft:', e);
+        }
+    }
+
+    function loadDraftIfExists() {
+        try {
+            const draft = localStorage.getItem('eventDraft');
+            
+            if (!draft) return;
+
+            const shouldLoad = confirm('You have an unsaved draft. Would you like to continue where you left off?');
+            
+            if (shouldLoad) {
+                const draftData = JSON.parse(draft);
+                
+                // Restore form fields
+                draftData.formData.forEach(field => {
+                    const $field = $(`[name="${field.name}"]`);
+                    if ($field.length > 0) {
+                        if ($field.attr('type') === 'checkbox') {
+                            $field.prop('checked', field.value === '1');
+                        } else {
+                            $field.val(field.value);
+                        }
+                    }
+                });
+
+                // Restore tags
+                if (draftData.tags) {
+                    tags = draftData.tags;
+                    renderTags();
+                }
+
+                // Restore schedule items
+                if (draftData.scheduleItems) {
+                    scheduleItems = draftData.scheduleItems;
+                    renderScheduleItems();
+                }
+
+                // Restore FAQ items
+                if (draftData.faqItems) {
+                    faqItems = draftData.faqItems;
+                    renderFaqItems();
+                }
+
+                // Restore step
+                if (draftData.step) {
+                    goToStep(draftData.step);
+                }
+
+                showNotification('Draft loaded successfully', 'success');
+            } else {
+                localStorage.removeItem('eventDraft');
+            }
+        } catch (e) {
+            console.error('Error loading draft:', e);
+            localStorage.removeItem('eventDraft');
+        }
+    }
+
+    // Notification System
+    function showNotification(message, type = 'info') {
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-exclamation-circle',
+            warning: 'fa-exclamation-triangle',
+            info: 'fa-info-circle'
+        };
+
+        const colors = {
+            success: '#17adc3',
+            error: '#ee5a52',
+            warning: '#f7b731',
+            info: '#283b89'
+        };
+
+        // Remove existing notifications
+        $('.notification').remove();
+
+        const $notification = $(`
+            <div class="notification notification-${type}" style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: white;
+                padding: 16px 24px;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                z-index: 10000;
+                animation: slideInRight 0.3s ease;
+                max-width: 400px;
+                border-left: 4px solid ${colors[type]};
+            ">
+                <i class="fas ${icons[type]}" style="color: ${colors[type]}; font-size: 20px;"></i>
+                <span style="flex: 1; color: #1a2456; font-size: 15px;">${message}</span>
+                <button onclick="$(this).parent().remove()" style="
+                    background: none;
+                    border: none;
+                    color: #8294c4;
+                    cursor: pointer;
+                    font-size: 18px;
+                    padding: 0;
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                ">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
         `);
-        
-        $('body').append(notification);
-        
-        setTimeout(() => notification.addClass('show'), 10);
-        
-        if (type === 'success' || type === 'info') {
-            setTimeout(() => {
-                notification.removeClass('show');
-                setTimeout(() => notification.remove(), 300);
-            }, 5000);
+
+        // Add animation
+        if ($('style#slideInRightAnimation').length === 0) {
+            $('<style id="slideInRightAnimation">')
+                .text('@keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }')
+                .appendTo('head');
         }
-        
-        notification.find('.notification-close').on('click', function() {
-            notification.removeClass('show');
-            setTimeout(() => notification.remove(), 300);
-        });
+
+        $('body').append($notification);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            $notification.fadeOut(300, function() {
+                $(this).remove();
+            });
+        }, 5000);
     }
+
+    // Auto-save draft every 2 minutes
+    setInterval(() => {
+        const hasContent = $('#addEventForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+            console.log('Auto-saved draft');
+        }
+    }, 120000);
+
+    // Save draft before page unload
+    $(window).on('beforeunload', function(e) {
+        const hasContent = $('#addEventForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+        }
+    });
+
+    // Initialize empty states
+    renderScheduleItems();
+    renderFaqItems();
 });

@@ -48,6 +48,31 @@ const activityData = {
         postalCode: "13001",
         latitude: -22.6762,
         longitude: 14.5503,
+        // Additional location data for map component
+        fullAddress: "Desert Road 123, Swakopmund, Erongo, Namibia, 13001",
+        meetingPoint: "Adventure Parking Area, near Swakopmund Town Hall",
+        parking: {
+            available: true,
+            type: "Free parking",
+            capacity: "50 vehicles",
+            description: "Secure parking area with 24-hour surveillance"
+        },
+        accessibility: {
+            wheelchairAccessible: false,
+            publicTransport: "Bus route 8 stops at town center (500m walk)",
+            walkingDistance: "5 minutes walk from town center"
+        },
+        landmarks: [
+            "Near Swakopmund Lighthouse",
+            "5km from Swakopmund Beach",
+            "Adjacent to Desert Adventure Office"
+        ],
+        nearbyPlaces: [
+            { name: "The Tug Restaurant", distance: "600m", type: "restaurant" },
+            { name: "Swakopmund Hotel", distance: "800m", type: "hotel" },
+            { name: "Palm Beach Shopping Centre", distance: "1.2km", type: "shopping" },
+            { name: "Swakopmund Museum", distance: "450m", type: "landmark" }
+        ],
         createdAt: "2022-01-01T00:00:00Z"
     },
     schedules: [
@@ -209,31 +234,17 @@ const activityData = {
             id: 2,
             activityId: 1,
             name: "Guide",
-            description: "Professional local guide"
+            description: "Professional tour guide"
         },
         {
             id: 3,
             activityId: 1,
             name: "Refreshments",
-            description: "Water and light snacks provided"
-        }
-    ],
-    tags: [
-        {
-            id: 1,
-            tagName: "Adventure"
-        },
-        {
-            id: 2,
-            tagName: "Desert"
-        },
-        {
-            id: 3,
-            tagName: "Safari"
+            description: "Water and snacks provided"
         }
     ],
     rating: 4.7,
-    totalReviews: 156
+    totalReviews: 89
 };
 
 // Sample reviews data
@@ -241,103 +252,941 @@ const reviewsData = [
     {
         id: 1,
         userId: 1,
-        userName: "Sarah Johnson",
+        userName: "James Smith",
         rating: 5,
-        title: "Incredible Experience!",
-        comment: "The desert safari was absolutely amazing. The guides were knowledgeable and the scenery was breathtaking. Highly recommend!",
-        createdAt: "2023-12-10T14:30:00Z"
+        title: "Incredible Desert Experience!",
+        comment: "This safari was absolutely amazing. The dunes were breathtaking and our guide was extremely knowledgeable about the local wildlife and geography.",
+        createdAt: "2023-12-15T14:30:00Z"
     },
     {
         id: 2,
         userId: 2,
-        userName: "Michael Chen",
-        rating: 4,
-        title: "Great Adventure",
-        comment: "Had a wonderful time. The only thing I would change is the departure time. Otherwise, perfect!",
-        createdAt: "2023-12-05T11:15:00Z"
+        userName: "Emily Brown",
+        rating: 5,
+        title: "Best Activity in Namibia",
+        comment: "Highly recommend this tour! The 4x4 ride was thrilling and the sunset views were spectacular. Worth every penny!",
+        createdAt: "2023-12-10T11:15:00Z"
     },
     {
         id: 3,
         userId: 3,
-        userName: "Emma Williams",
-        rating: 5,
-        title: "Unforgettable Memories",
-        comment: "This was one of the best experiences I've ever had. The sunset views were spectacular!",
-        createdAt: "2023-11-28T16:45:00Z"
+        userName: "Michael Chen",
+        rating: 4,
+        title: "Great Adventure",
+        comment: "Excellent tour with fantastic scenery. Only minor issue was the heat in the afternoon, but that's expected in the desert. Bring lots of water!",
+        createdAt: "2023-12-05T16:45:00Z"
     }
 ];
 
-// DOM Elements
-const galleryGrid = document.getElementById('gallery-grid');
-const activityTitle = document.getElementById('activity-title');
-const activityRating = document.getElementById('activity-rating');
-const ratingCount = document.getElementById('rating-count');
-const activityLocation = document.getElementById('activity-location');
-const activityDuration = document.getElementById('activity-duration');
-const activityDescription = document.getElementById('activity-description');
-const highlightsGrid = document.getElementById('highlights-grid');
-const scheduleDuration = document.getElementById('schedule-duration');
-const startTime = document.getElementById('start-time');
-const endTime = document.getElementById('end-time');
-const scheduleCalendar = document.getElementById('schedule-calendar');
-const packagesContainer = document.getElementById('packages-container');
-const whatToBring = document.getElementById('what-to-bring');
-const activityRules = document.getElementById('activity-rules');
-const activityInstructions = document.getElementById('activity-instructions');
-const reviewsContainer = document.getElementById('reviews-container');
-const packageSelect = document.getElementById('package-select');
-const dateSelect = document.getElementById('date-select');
-const guestsSelect = document.getElementById('guests');
-const pricePerPerson = document.getElementById('price-per-person');
-const guestCount = document.getElementById('guest-count');
-const totalPrice = document.getElementById('total-price');
-const organizerName = document.getElementById('organizer-name');
-const organizerRating = document.getElementById('organizer-rating');
-const reviewModal = document.getElementById('review-modal');
-const closeModal = document.getElementById('close-review-modal');
-const writeReviewBtn = document.getElementById('write-review-btn');
-const reviewForm = document.getElementById('review-form');
-const ratingStars = document.getElementById('rating-stars');
-const reviewRating = document.getElementById('review-rating');
+// Global state
+let currentBookingData = {
+    packageId: null,
+    packageType: null,
+    scheduleId: null,
+    date: null,
+    guests: 1,
+    pricePerPerson: 0,
+    totalPrice: 0
+};
+
+// Map instance
+let mapInstance = null;
 
 // Initialize activity details page
 function initActivityDetails() {
-    // Only run if galleryGrid and activityTitle exist (i.e., on details page)
-    if (!galleryGrid || !activityTitle) {
+    const activityTitle = document.getElementById('activity-title');
+    const galleryGrid = document.getElementById('gallery-grid');
+    
+    if (!activityTitle || !galleryGrid) {
         console.warn('[DEBUG] Not on activity details page, skipping initActivityDetails');
         return;
     }
-    
+
     // Render activity data
     renderActivityHeader();
     renderGallery();
     renderHighlights();
-    renderSchedule();
     renderPackages();
     renderWhatToBring();
     renderRulesAndInstructions();
+    renderLocationMap(); // NEW: Render location and map section
     renderReviews();
     renderOrganizerInfo();
     
     // Set up event listeners
     setupEventListeners();
     
-    // Initialize booking form
-    initializeBookingForm();
+    // Initialize booking form in sidebar
+    initializeSidebarBookingForm();
+    
+    // Create booking modal
+    createBookingModal();
 }
 
-// Render activity header information
+// NEW: Render location and map section
+function renderLocationMap() {
+    const locationSection = document.getElementById('location-section');
+    if (!locationSection) {
+        console.warn('[DEBUG] Location section not found, skipping map render');
+        return;
+    }
+    
+    const location = activityData.location;
+    
+    // Build location HTML
+    const locationHTML = `
+        <section class="location-section">
+            <h2>Meeting Point & Location</h2>
+            
+            <div class="location-grid">
+                <!-- Map Container -->
+                <div class="map-container">
+                    <div class="map-canvas" id="activity-map"></div>
+                    <div class="map-controls">
+                        <button class="map-control-btn" onclick="openInMaps(${location.latitude}, ${location.longitude}, '${location.meetingPoint}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            Open in Maps
+                        </button>
+                        <button class="map-control-btn" onclick="openDirections(${location.latitude}, ${location.longitude})">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                            Get Directions
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Location Details -->
+                <div class="location-details">
+                    <!-- Meeting Point Card -->
+                    <div class="location-card highlight">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            Meeting Point
+                        </h3>
+                        <p class="meeting-point-text"><strong>${location.meetingPoint}</strong></p>
+                        <p class="address-text">${location.fullAddress}</p>
+                        <button class="copy-btn" onclick="copyAddress('${location.meetingPoint}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            Copy Address
+                        </button>
+                    </div>
+                    
+                    <!-- Parking Info -->
+                    ${location.parking.available ? `
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="6" width="18" height="12" rx="2" ry="2"></rect>
+                                <line x1="3" y1="12" x2="21" y2="12"></line>
+                                <line x1="12" y1="6" x2="12" y2="12"></line>
+                            </svg>
+                            Parking
+                        </h3>
+                        <div class="parking-info">
+                            <p><strong>${location.parking.type}</strong></p>
+                            <p>Capacity: ${location.parking.capacity}</p>
+                            <p>${location.parking.description}</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- Accessibility Info -->
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                                <path d="M12 18V6"></path>
+                            </svg>
+                            Getting There
+                        </h3>
+                        <div class="accessibility-info">
+                            ${location.accessibility.wheelchairAccessible ? 
+                                '<p><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Wheelchair accessible</p>' : 
+                                '<p><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Not wheelchair accessible</p>'}
+                            <p><strong>Public Transport:</strong> ${location.accessibility.publicTransport}</p>
+                            <p><strong>Walking:</strong> ${location.accessibility.walkingDistance}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Landmarks -->
+                    ${location.landmarks && location.landmarks.length > 0 ? `
+                    <div class="location-card">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                            </svg>
+                            Nearby Landmarks
+                        </h3>
+                        <ul class="landmarks-list">
+                            ${location.landmarks.map(landmark => `<li>${landmark}</li>`).join('')}
+                        </ul>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+            
+            <!-- Nearby Places -->
+            ${location.nearbyPlaces && location.nearbyPlaces.length > 0 ? `
+            <div class="nearby-places-section">
+                <h3>Nearby Places</h3>
+                <div class="nearby-places-grid">
+                    ${location.nearbyPlaces.map(place => `
+                        <div class="nearby-place-card">
+                            <div class="place-icon ${place.type}">
+                                ${getPlaceIcon(place.type)}
+                            </div>
+                            <div class="place-info">
+                                <h4>${place.name}</h4>
+                                <p class="place-distance">${place.distance} away</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            ` : ''}
+        </section>
+    `;
+    
+    locationSection.innerHTML = locationHTML;
+    
+    // Initialize map after DOM is ready
+    setTimeout(() => initializeActivityMap(), 100);
+}
+
+// Initialize map for activity location
+function initializeActivityMap() {
+    const mapCanvas = document.getElementById('activity-map');
+    if (!mapCanvas) return;
+    
+    const location = activityData.location;
+    
+    // Check if Google Maps is available
+    if (typeof google !== 'undefined' && google.maps) {
+        initGoogleMap(mapCanvas, location);
+    } else {
+        // Fallback to OpenStreetMap
+        initStaticMap(mapCanvas, location);
+    }
+}
+
+// Initialize Google Map (if available)
+function initGoogleMap(container, location) {
+    const mapOptions = {
+        center: { lat: location.latitude, lng: location.longitude },
+        zoom: 15,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true
+    };
+    
+    mapInstance = new google.maps.Map(container, mapOptions);
+    
+    // Add marker
+    new google.maps.Marker({
+        position: { lat: location.latitude, lng: location.longitude },
+        map: mapInstance,
+        title: location.meetingPoint || location.locationName
+    });
+}
+
+// Initialize static map (OpenStreetMap fallback)
+function initStaticMap(container, location) {
+    const lat = location.latitude;
+    const lng = location.longitude;
+    const zoom = 15;
+    
+    const iframe = document.createElement('iframe');
+    iframe.width = '100%';
+    iframe.height = '100%';
+    iframe.frameBorder = '0';
+    iframe.scrolling = 'no';
+    iframe.marginHeight = '0';
+    iframe.marginWidth = '0';
+    iframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}&layer=mapnik&marker=${lat},${lng}`;
+    iframe.style.border = 'none';
+    
+    container.innerHTML = '';
+    container.appendChild(iframe);
+}
+
+// Get icon for place type
+function getPlaceIcon(type) {
+    const icons = {
+        restaurant: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg>',
+        hotel: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+        shopping: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
+        landmark: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>',
+        airport: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>'
+    };
+    return icons[type] || icons.landmark;
+}
+
+// Open address in maps app
+function openInMaps(lat, lng, placeName) {
+    const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+    let mapsUrl;
+    
+    // iOS
+    if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+        mapsUrl = `maps://maps.apple.com/?q=${encodeURIComponent(placeName)}&ll=${lat},${lng}`;
+    }
+    // Android
+    else if (/android/i.test(userAgent)) {
+        mapsUrl = `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(placeName)})`;
+    }
+    // Desktop - Google Maps
+    else {
+        mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+    
+    window.open(mapsUrl, '_blank');
+}
+
+// Open directions to location
+function openDirections(lat, lng) {
+    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    window.open(mapsUrl, '_blank');
+}
+
+// Copy address to clipboard
+function copyAddress(address) {
+    navigator.clipboard.writeText(address).then(() => {
+        const button = event.target.closest('.copy-btn');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            Copied!
+        `;
+        button.style.backgroundColor = '#10b981';
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.style.backgroundColor = '';
+        }, 2000);
+    }).catch(err => {
+        console.error('Failed to copy address:', err);
+        alert('Failed to copy address');
+    });
+}
+
+// Create full-screen booking modal
+function createBookingModal() {
+    if (document.getElementById('booking-modal')) return;
+    
+    const modalHTML = `
+        <div class="booking-modal" id="booking-modal">
+            <div class="booking-modal-overlay"></div>
+            <div class="booking-modal-content">
+                <button class="booking-modal-close" id="close-booking-modal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                
+                <div class="booking-modal-body">
+                    <!-- Step 1: Package Selection -->
+                    <div class="booking-step active" id="step-package-selection">
+                        <h2>Select Your Package</h2>
+                        
+                        <div class="booking-summary-header">
+                            <h3>${activityData.title}</h3>
+                            <p>${activityData.location.city}, ${activityData.location.country}</p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modal-package-select">Package Type</label>
+                            <select class="form-control" id="modal-package-select">
+                                ${activityData.pricing.map((pkg, index) => `
+                                    <option value="${pkg.id}" ${index === 0 ? 'selected' : ''}>
+                                        ${pkg.packageType} (${pkg.ageGroup}) - NAD ${pkg.price.toFixed(2)}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modal-schedule-select">Date & Time</label>
+                            <select class="form-control" id="modal-schedule-select">
+                                ${activityData.schedules.map(schedule => `
+                                    <option value="${schedule.id}">
+                                        ${formatDate(schedule.scheduleDate)} at ${formatTime(schedule.startTime)}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modal-guests-select">Number of Guests</label>
+                            <select class="form-control" id="modal-guests-select">
+                                ${[1,2,3,4,5,6,7,8,9,10].map(num => 
+                                    `<option value="${num}">${num} Guest${num > 1 ? 's' : ''}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        
+                        <div class="booking-price-summary">
+                            <div class="price-row">
+                                <span>Price per person:</span>
+                                <span id="modal-price-per-person">NAD 0.00</span>
+                            </div>
+                            <div class="price-row">
+                                <span>Guests:</span>
+                                <span id="modal-guests-count">1</span>
+                            </div>
+                            <div class="price-row total-row">
+                                <span>Total:</span>
+                                <span id="modal-total-price">NAD 0.00</span>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn-primary btn-block" id="continue-to-payment">
+                            Continue to Payment
+                        </button>
+                    </div>
+                    
+                    <!-- Step 2: Payment Selection -->
+                    <div class="booking-step" id="step-payment-selection">
+                        <button class="btn-back" id="back-to-package">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                            Back
+                        </button>
+                        
+                        <h2>Select Payment Method</h2>
+                        
+                        <div class="booking-summary-compact">
+                            <p><strong>Package:</strong> <span id="summary-package-type"></span></p>
+                            <p><strong>Date:</strong> <span id="summary-date"></span></p>
+                            <p><strong>Guests:</strong> <span id="summary-guests"></span></p>
+                            <p class="total"><strong>Total:</strong> <span id="summary-total"></span></p>
+                        </div>
+                        
+                        <div class="payment-methods">
+                            <div class="payment-method-card" data-method="card">
+                                <input type="radio" id="payment-card" name="payment-method" value="card">
+                                <label for="payment-card">
+                                    <div class="payment-icon">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                                            <line x1="1" y1="10" x2="23" y2="10"></line>
+                                        </svg>
+                                    </div>
+                                    <div class="payment-details">
+                                        <h3>Credit/Debit Card</h3>
+                                        <p>Pay securely with VISA or MasterCard</p>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="payment-method-card" data-method="eft">
+                                <input type="radio" id="payment-eft" name="payment-method" value="eft">
+                                <label for="payment-eft">
+                                    <div class="payment-icon">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="payment-details">
+                                        <h3>EFT (Bank Transfer)</h3>
+                                        <p>Transfer directly from your bank account</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn-primary btn-block" id="continue-to-details" disabled>
+                            Continue
+                        </button>
+                    </div>
+                    
+                    <!-- Step 3: Payment Details -->
+                    <div class="booking-step" id="step-payment-details">
+                        <button class="btn-back" id="back-to-payment-method">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                            Back
+                        </button>
+                        
+                        <!-- Card Payment Details -->
+                        <div class="payment-details-section" id="card-payment-details">
+                            <h2>Enter Card Details</h2>
+                            
+                            <form id="card-payment-form">
+                                <div class="form-group">
+                                    <label for="card-name">Cardholder Name</label>
+                                    <input type="text" class="form-control" id="card-name" placeholder="John Doe" required>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="card-number">Card Number</label>
+                                    <input type="text" class="form-control" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19" required>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="card-expiry">Expiry Date</label>
+                                        <input type="text" class="form-control" id="card-expiry" placeholder="MM/YY" maxlength="5" required>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label for="card-cvv">CVV</label>
+                                        <input type="text" class="form-control" id="card-cvv" placeholder="123" maxlength="4" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="payment-amount-display">
+                                    <div class="amount-label">Amount to be charged:</div>
+                                    <div class="amount-value" id="card-amount">NAD 0.00</div>
+                                </div>
+                                
+                                <div class="payment-security-notice">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                    </svg>
+                                    <span>Your payment is secure and encrypted</span>
+                                </div>
+                                
+                                <button type="submit" class="btn-primary btn-block" id="process-card-payment">
+                                    <span id="card-btn-text">Process Payment</span>
+                                    <span id="card-btn-loading" style="display: none;">Processing...</span>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- EFT Payment Details -->
+                        <div class="payment-details-section" id="eft-payment-details">
+                            <h2>EFT Payment Details</h2>
+                            <p class="eft-intro">Please transfer the total amount to the following bank account:</p>
+                            
+                            <div class="bank-details">
+                                <div class="bank-detail-row">
+                                    <span class="label">Bank Name:</span>
+                                    <span class="value">First National Bank (FNB)</span>
+                                </div>
+                                <div class="bank-detail-row">
+                                    <span class="label">Account Name:</span>
+                                    <span class="value">Desert Adventures</span>
+                                </div>
+                                <div class="bank-detail-row">
+                                    <span class="label">Account Number:</span>
+                                    <span class="value">62 1234 5678 9</span>
+                                    <button class="btn-copy" onclick="copyToClipboard('62 1234 5678 9')">Copy</button>
+                                </div>
+                                <div class="bank-detail-row">
+                                    <span class="label">Branch Code:</span>
+                                    <span class="value">280172</span>
+                                    <button class="btn-copy" onclick="copyToClipboard('280172')">Copy</button>
+                                </div>
+                                <div class="bank-detail-row highlight">
+                                    <span class="label">Reference:</span>
+                                    <span class="value" id="eft-reference">REF-${generateReference()}</span>
+                                    <button class="btn-copy" onclick="copyToClipboard(document.getElementById('eft-reference').textContent)">Copy</button>
+                                </div>
+                                <div class="bank-detail-row highlight">
+                                    <span class="label">Amount:</span>
+                                    <span class="value" id="eft-amount">NAD 0.00</span>
+                                </div>
+                            </div>
+                            
+                            <div class="eft-instructions">
+                                <h3>Important Instructions:</h3>
+                                <ol>
+                                    <li>Use the reference number above when making the transfer</li>
+                                    <li>Ensure the exact amount is transferred</li>
+                                    <li>Keep your proof of payment</li>
+                                    <li>Your booking will be confirmed within 24 hours after payment verification</li>
+                                    <li>You'll receive a confirmation email once payment is verified</li>
+                                </ol>
+                            </div>
+                            
+                            <button type="button" class="btn-primary btn-block" id="confirm-eft-payment">
+                                I Have Made the Transfer
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 4: Confirmation -->
+                    <div class="booking-step" id="step-confirmation">
+                        <div class="confirmation-content">
+                            <div class="confirmation-icon">
+                                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#17adc3" stroke-width="2">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                            </div>
+                            <h2>Booking Successful!</h2>
+                            <p class="confirmation-message" id="confirmation-message"></p>
+                            
+                            <!-- QR Code and Booking ID -->
+                            <div class="ticket-qr-section" id="booking-qr-section" style="display: none;">
+                                <div class="qr-code-display">
+                                    <canvas id="qr-canvas" width="200" height="200"></canvas>
+                                </div>
+                                <div class="ticket-id-display">
+                                    <div class="ticket-id-label">Booking ID:</div>
+                                    <div class="ticket-id-value" id="booking-id-value"></div>
+                                    <button class="btn-copy-ticket" onclick="copyToClipboard(document.getElementById('booking-id-value').textContent)">
+                                        Copy Booking ID
+                                    </button>
+                                </div>
+                                <div class="ticket-notice">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                    <p>You can find your booking details in your profile under "My Bookings".</p>
+                                </div>
+                            </div>
+                            
+                            <div class="confirmation-details">
+                                <div class="detail-row">
+                                    <span>Reference Number:</span>
+                                    <span id="confirm-reference"></span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>Activity:</span>
+                                    <span id="confirm-activity"></span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>Package:</span>
+                                    <span id="confirm-package"></span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>Guests:</span>
+                                    <span id="confirm-guests"></span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>Total Paid:</span>
+                                    <span id="confirm-total"></span>
+                                </div>
+                            </div>
+                            
+                            <div class="confirmation-actions">
+                                <button type="button" class="btn-primary" onclick="window.location.href='/my-bookings'">
+                                    View My Bookings
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="closeBookingModal()">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    setupModalEventListeners();
+}
+
+// Generate reference number
+function generateReference() {
+    return Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 5).toUpperCase();
+}
+
+// Generate booking ID
+function generateBookingId() {
+    const prefix = 'BKG';
+    const timestamp = Date.now().toString(36).toUpperCase();
+    const random = Math.random().toString(36).substr(2, 6).toUpperCase();
+    return `${prefix}-${timestamp}-${random}`;
+}
+
+// Copy to clipboard
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        const button = event.target;
+        const originalText = button.textContent;
+        button.textContent = 'Copied!';
+        button.style.backgroundColor = '#10b981';
+        setTimeout(() => {
+            button.textContent = originalText;
+            button.style.backgroundColor = '';
+        }, 2000);
+    });
+}
+
+// Setup modal event listeners
+function setupModalEventListeners() {
+    const modal = document.getElementById('booking-modal');
+    const closeBtn = document.getElementById('close-booking-modal');
+    const overlay = modal.querySelector('.booking-modal-overlay');
+    
+    closeBtn.addEventListener('click', closeBookingModal);
+    overlay.addEventListener('click', closeBookingModal);
+    
+    const packageSelect = document.getElementById('modal-package-select');
+    const guestsSelect = document.getElementById('modal-guests-select');
+    
+    packageSelect.addEventListener('change', updateModalPricing);
+    guestsSelect.addEventListener('change', updateModalPricing);
+    
+    document.getElementById('continue-to-payment').addEventListener('click', () => {
+        showBookingStep('step-payment-selection');
+    });
+    
+    document.getElementById('back-to-package').addEventListener('click', () => {
+        showBookingStep('step-package-selection');
+    });
+    
+    document.getElementById('back-to-payment-method').addEventListener('click', () => {
+        showBookingStep('step-payment-selection');
+    });
+    
+    const paymentMethodCards = document.querySelectorAll('.payment-method-card');
+    paymentMethodCards.forEach(card => {
+        card.addEventListener('click', () => {
+            const radio = card.querySelector('input[type="radio"]');
+            radio.checked = true;
+            document.getElementById('continue-to-details').disabled = false;
+        });
+    });
+    
+    document.getElementById('continue-to-details').addEventListener('click', () => {
+        const selectedMethod = document.querySelector('input[name="payment-method"]:checked').value;
+        showPaymentDetails(selectedMethod);
+    });
+    
+    const cardForm = document.getElementById('card-payment-form');
+    if (cardForm) {
+        cardForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            processCardPayment();
+        });
+        
+        const cardNumberInput = document.getElementById('card-number');
+        cardNumberInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\s/g, '');
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        });
+        
+        const cardExpiryInput = document.getElementById('card-expiry');
+        cardExpiryInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 4);
+            }
+            e.target.value = value;
+        });
+        
+        const cardCvvInput = document.getElementById('card-cvv');
+        cardCvvInput.addEventListener('input', function(e) {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        });
+    }
+    
+    document.getElementById('confirm-eft-payment').addEventListener('click', confirmEFTPayment);
+    
+    updateModalPricing();
+}
+
+// Update modal pricing
+function updateModalPricing() {
+    const packageId = document.getElementById('modal-package-select').value;
+    const guests = parseInt(document.getElementById('modal-guests-select').value);
+    
+    const selectedPackage = activityData.pricing.find(pkg => pkg.id == packageId);
+    if (!selectedPackage) return;
+    
+    const pricePerPerson = selectedPackage.price;
+    const total = pricePerPerson * guests;
+    
+    document.getElementById('modal-price-per-person').textContent = `NAD ${pricePerPerson.toFixed(2)}`;
+    document.getElementById('modal-guests-count').textContent = guests;
+    document.getElementById('modal-total-price').textContent = `NAD ${total.toFixed(2)}`;
+    
+    currentBookingData = {
+        packageId: packageId,
+        packageType: selectedPackage.packageType,
+        scheduleId: document.getElementById('modal-schedule-select').value,
+        date: activityData.schedules.find(s => s.id == document.getElementById('modal-schedule-select').value).scheduleDate,
+        guests: guests,
+        pricePerPerson: pricePerPerson,
+        totalPrice: total
+    };
+}
+
+// Show booking step
+function showBookingStep(stepId) {
+    document.querySelectorAll('.booking-step').forEach(step => {
+        step.classList.remove('active');
+    });
+    
+    document.getElementById(stepId).classList.add('active');
+    
+    if (stepId === 'step-payment-selection') {
+        document.getElementById('summary-package-type').textContent = currentBookingData.packageType;
+        document.getElementById('summary-date').textContent = formatDate(currentBookingData.date);
+        document.getElementById('summary-guests').textContent = `${currentBookingData.guests} guest${currentBookingData.guests > 1 ? 's' : ''}`;
+        document.getElementById('summary-total').textContent = `NAD ${currentBookingData.totalPrice.toFixed(2)}`;
+    }
+}
+
+// Show payment details
+function showPaymentDetails(method) {
+    showBookingStep('step-payment-details');
+    
+    document.getElementById('card-payment-details').style.display = 'none';
+    document.getElementById('eft-payment-details').style.display = 'none';
+    
+    if (method === 'card') {
+        document.getElementById('card-payment-details').style.display = 'block';
+        document.getElementById('card-amount').textContent = `NAD ${currentBookingData.totalPrice.toFixed(2)}`;
+    } else if (method === 'eft') {
+        document.getElementById('eft-payment-details').style.display = 'block';
+        document.getElementById('eft-amount').textContent = `NAD ${currentBookingData.totalPrice.toFixed(2)}`;
+    }
+}
+
+// Process card payment
+function processCardPayment() {
+    const btnText = document.getElementById('card-btn-text');
+    const btnLoading = document.getElementById('card-btn-loading');
+    const btn = document.getElementById('process-card-payment');
+    
+    btnText.style.display = 'none';
+    btnLoading.style.display = 'inline';
+    btn.disabled = true;
+    
+    setTimeout(() => {
+        showConfirmation('card');
+        btnText.style.display = 'inline';
+        btnLoading.style.display = 'none';
+        btn.disabled = false;
+    }, 2500);
+}
+
+// Confirm EFT payment
+function confirmEFTPayment() {
+    showConfirmation('eft');
+}
+
+// Show confirmation
+function showConfirmation(paymentMethod) {
+    const reference = generateReference();
+    const bookingId = generateBookingId();
+    
+    showBookingStep('step-confirmation');
+    
+    if (paymentMethod === 'card') {
+        document.getElementById('confirmation-message').textContent = 
+            'Your payment has been processed successfully!';
+        
+        const qrSection = document.getElementById('booking-qr-section');
+        qrSection.style.display = 'block';
+        
+        generateQRCode(bookingId);
+        document.getElementById('booking-id-value').textContent = bookingId;
+        
+    } else {
+        document.getElementById('confirmation-message').textContent = 
+            'Thank you for your booking! We will verify your payment within 24 hours and send your confirmation via email.';
+        
+        document.getElementById('booking-qr-section').style.display = 'none';
+    }
+    
+    document.getElementById('confirm-reference').textContent = reference;
+    document.getElementById('confirm-activity').textContent = activityData.title;
+    document.getElementById('confirm-package').textContent = currentBookingData.packageType;
+    document.getElementById('confirm-guests').textContent = `${currentBookingData.guests} guest${currentBookingData.guests > 1 ? 's' : ''}`;
+    document.getElementById('confirm-total').textContent = `NAD ${currentBookingData.totalPrice.toFixed(2)}`;
+}
+
+// Generate QR code
+function generateQRCode(bookingId) {
+    const canvas = document.getElementById('qr-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    const gridSize = 10;
+    const cellSize = canvas.width / gridSize;
+    const seed = bookingId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    
+    for (let i = 0; i < gridSize; i++) {
+        for (let j = 0; j < gridSize; j++) {
+            const value = (i * gridSize + j + seed) % 3;
+            if (value === 0) {
+                ctx.fillStyle = '#283b89';
+                ctx.fillRect(i * cellSize, j * cellSize, cellSize - 1, cellSize - 1);
+            }
+        }
+    }
+    
+    ctx.fillStyle = '#283b89';
+    const markerSize = cellSize * 3;
+    ctx.strokeStyle = '#283b89';
+    ctx.lineWidth = cellSize;
+    ctx.strokeRect(cellSize/2, cellSize/2, markerSize, markerSize);
+    ctx.strokeRect(canvas.width - markerSize - cellSize/2, cellSize/2, markerSize, markerSize);
+    ctx.strokeRect(cellSize/2, canvas.height - markerSize - cellSize/2, markerSize, markerSize);
+}
+
+// Open booking modal
+function openBookingModal(packageId = null, scheduleId = null, guests = null) {
+    const modal = document.getElementById('booking-modal');
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    
+    showBookingStep('step-package-selection');
+    
+    if (packageId) {
+        document.getElementById('modal-package-select').value = packageId;
+    }
+    if (scheduleId) {
+        document.getElementById('modal-schedule-select').value = scheduleId;
+    }
+    if (guests) {
+        document.getElementById('modal-guests-select').value = guests;
+    }
+    
+    updateModalPricing();
+}
+
+// Close booking modal
+function closeBookingModal() {
+    const modal = document.getElementById('booking-modal');
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// Render activity header
 function renderActivityHeader() {
-    activityTitle.textContent = activityData.title;
-    activityRating.textContent = activityData.rating.toFixed(1);
-    ratingCount.textContent = `(${activityData.totalReviews} reviews)`;
-    activityLocation.textContent = `${activityData.location.city}, ${activityData.location.country}`;
-    activityDuration.textContent = `${activityData.schedules[0].durationMinutes} minutes`;
-    activityDescription.textContent = activityData.description;
+    document.getElementById('activity-title').textContent = activityData.title;
+    document.getElementById('activity-rating').textContent = activityData.rating.toFixed(1);
+    document.getElementById('rating-count').textContent = `(${activityData.totalReviews} reviews)`;
+    document.getElementById('activity-location').textContent = `${activityData.location.city}, ${activityData.location.country}`;
+    document.getElementById('activity-duration').textContent = `${activityData.schedules[0].durationMinutes / 60} hours`;
 }
 
-// Render gallery with multiple 1:1 images
+// Render gallery
 function renderGallery() {
+    const galleryGrid = document.getElementById('gallery-grid');
     galleryGrid.innerHTML = activityData.photos.map(photo => `
         <div class="gallery-item">
             <img src="${photo.photoUrl}" alt="${activityData.title}" class="gallery-image">
@@ -349,100 +1198,117 @@ function renderGallery() {
 function renderHighlights() {
     const highlights = [
         {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+            title: "4 Hour Adventure",
+            description: "Experience the desert in a full half-day tour"
+        },
+        {
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>',
             title: "Expert Guides",
-            description: "Professional local guides with extensive knowledge"
+            description: "Professional guides with extensive desert knowledge"
         },
         {
             icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
             title: "Safety First",
-            description: "All guides are first aid certified for your safety"
+            description: "All guides are first aid certified with safety briefings"
         },
         {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
-            title: "Group Size",
-            description: "Small groups for personalized attention"
-        },
-        {
-            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
-            title: "All Inclusive",
-            description: "Transportation, guide, and refreshments included"
+            icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line></svg>',
+            title: "Premium Transport",
+            description: "Comfortable 4x4 vehicles equipped for desert terrain"
         }
     ];
     
-    highlightsGrid.innerHTML = highlights.map(highlight => `
+    const highlightsGrid = document.getElementById('highlights-grid');
+    highlightsGrid.innerHTML = highlights.map(h => `
         <div class="highlight-card">
-            <div class="highlight-icon">
-                ${highlight.icon}
-            </div>
-            <h3 class="highlight-title">${highlight.title}</h3>
-            <p class="highlight-description">${highlight.description}</p>
+            <div class="highlight-icon">${h.icon}</div>
+            <h3 class="highlight-title">${h.title}</h3>
+            <p class="highlight-description">${h.description}</p>
         </div>
     `).join('');
-}
-
-// Render schedule information
-function renderSchedule() {
-    if (activityData.schedules.length > 0) {
-        const schedule = activityData.schedules[0];
-        scheduleDuration.textContent = `${schedule.durationMinutes} minutes`;
-        startTime.textContent = formatTime(schedule.startTime);
-        endTime.textContent = formatTime(schedule.endTime);
-    }
-    
-    // Render calendar (simplified for demo)
-    scheduleCalendar.innerHTML = `
-        <div class="calendar-info">
-            <p>Available dates for this activity:</p>
-            <ul>
-                ${activityData.schedules.slice(0, 3).map(schedule => `
-                    <li>${formatDate(schedule.scheduleDate)} - ${formatTime(schedule.startTime)}</li>
-                `).join('')}
-            </ul>
-        </div>
-    `;
 }
 
 // Render packages
 function renderPackages() {
-    packagesContainer.innerHTML = activityData.pricing.map((packageItem, index) => `
-        <div class="package-card ${index === 0 ? 'selected' : ''}" data-package-id="${packageItem.id}">
-            <div class="package-header">
-                <h3 class="package-name">${packageItem.packageType} Package</h3>
-                <div class="package-price">NAD ${packageItem.price.toFixed(2)}</div>
-            </div>
-            <div class="package-details">
-                <div class="package-detail">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    <span>${packageItem.durationMinutes} minutes</span>
-                </div>
-                <div class="package-detail">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                    <span>${packageItem.ageGroup === 'all' ? 'All ages' : packageItem.ageGroup}</span>
-                </div>
-            </div>
-            <p class="package-description">${packageItem.description}</p>
-            <div class="package-capacity">Capacity: ${activityData.schedules[0].capacity} people</div>
-        </div>
-    `).join('');
+    const packagesContainer = document.getElementById('packages-container');
     
-    // Add click event listeners to packages
+    packagesContainer.innerHTML = activityData.pricing.map((pkg, index) => {
+        const isPremium = pkg.packageType === 'Premium';
+        const duration = pkg.durationMinutes / 60;
+        
+        let ageGroupDisplay = pkg.ageGroup === 'all' ? 'All Ages' : 
+                            pkg.ageGroup === 'adults' ? 'Adults Only' : 
+                            'Children (Under 12)';
+        
+        let enhancedDescription = pkg.description;
+        if (isPremium) {
+            enhancedDescription = `Premium experience with ${pkg.description.toLowerCase()}. Includes complimentary photography and souvenir gift pack.`;
+        }
+        
+        const benefits = [
+            { icon: '✓', text: 'Professional guide' },
+            { icon: '✓', text: '4x4 transport' },
+            { icon: '✓', text: 'Refreshments' },
+            ...(isPremium ? [
+                { icon: '✓', text: 'Gourmet lunch' },
+                { icon: '✓', text: 'Photo package' },
+                { icon: '✓', text: 'Souvenir' }
+            ] : [])
+        ];
+        
+        const benefitsHTML = `
+            <div class="package-benefits">
+                ${benefits.map(b => `<div class="benefit-item"><span class="benefit-icon">${b.icon}</span> ${b.text}</div>`).join('')}
+            </div>
+        `;
+        
+        return `
+            <div class="package-card ${index === 0 ? 'selected' : ''} ${isPremium ? 'premium' : ''}" data-package-id="${pkg.id}">
+                ${isPremium ? '<div class="package-badge">Most Popular</div>' : ''}
+                <div class="package-header">
+                    <h3 class="package-name">${pkg.packageType} Package</h3>
+                    <div class="package-price">
+                        <span class="price-amount">NAD ${pkg.price.toFixed(2)}</span>
+                        <span class="price-label">per person</span>
+                    </div>
+                </div>
+                <div class="package-details">
+                    <div class="package-detail">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>${duration} hours</span>
+                    </div>
+                    <div class="package-detail">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                        </svg>
+                        <span>${ageGroupDisplay}</span>
+                    </div>
+                    <div class="package-detail">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span>Max ${activityData.schedules[0].capacity} ${isPremium ? '(Smaller groups for Premium)' : 'people'}</span>
+                    </div>
+                </div>
+                <p class="package-description">${enhancedDescription}</p>
+                ${benefitsHTML}
+            </div>
+        `;
+    }).join('');
+    
     document.querySelectorAll('.package-card').forEach(card => {
         card.addEventListener('click', function() {
-            // Remove selected class from all packages
             document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected'));
-            // Add selected class to clicked package
             this.classList.add('selected');
-            // Update booking form
-            updateBookingForm();
+            updateSidebarBookingForm();
         });
     });
 }
@@ -450,7 +1316,7 @@ function renderPackages() {
 // Render what to bring
 function renderWhatToBring() {
     const items = activityData.whatToBring.split(', ');
-    whatToBring.innerHTML = `
+    document.getElementById('what-to-bring').innerHTML = `
         <ul>
             ${items.map(item => `<li>${item}</li>`).join('')}
         </ul>
@@ -459,15 +1325,13 @@ function renderWhatToBring() {
 
 // Render rules and instructions
 function renderRulesAndInstructions() {
-    activityRules.innerHTML = activityData.rules.map(rule => `<li>${rule}</li>`).join('');
-    activityInstructions.innerHTML = activityData.instructions.map((instruction, index) => 
-        `<li>${instruction}</li>`
-    ).join('');
+    document.getElementById('activity-rules').innerHTML = activityData.rules.map(rule => `<li>${rule}</li>`).join('');
+    document.getElementById('activity-instructions').innerHTML = activityData.instructions.map(instruction => `<li>${instruction}</li>`).join('');
 }
 
 // Render reviews
 function renderReviews() {
-    reviewsContainer.innerHTML = reviewsData.map(review => `
+    document.getElementById('reviews-container').innerHTML = reviewsData.map(review => `
         <div class="review-card">
             <div class="review-header">
                 <div class="reviewer-info">
@@ -483,7 +1347,7 @@ function renderReviews() {
                     </div>
                 </div>
                 <div class="review-rating">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
                     <span>${review.rating}</span>
@@ -497,179 +1361,111 @@ function renderReviews() {
 
 // Render organizer info
 function renderOrganizerInfo() {
-    organizerName.textContent = activityData.company.companyName;
-    organizerRating.textContent = "4.8"; // Sample rating
+    document.getElementById('organizer-name').textContent = activityData.company.companyName;
+    document.getElementById('organizer-rating').textContent = "4.8";
 }
 
-// Initialize booking form
-function initializeBookingForm() {
-    // Populate package select
+// Initialize sidebar booking form
+function initializeSidebarBookingForm() {
+    const packageSelect = document.getElementById('package-select');
+    const dateSelect = document.getElementById('date-select');
+    
+    if (!packageSelect || !dateSelect) return;
+    
     packageSelect.innerHTML = activityData.pricing.map((pkg, index) => `
         <option value="${pkg.id}" ${index === 0 ? 'selected' : ''}>
             ${pkg.packageType} - NAD ${pkg.price.toFixed(2)}
         </option>
     `).join('');
     
-    // Populate date select
     dateSelect.innerHTML = activityData.schedules.map(schedule => `
         <option value="${schedule.id}">
             ${formatDate(schedule.scheduleDate)} at ${formatTime(schedule.startTime)}
         </option>
     `).join('');
     
-    // Set initial prices
-    updateBookingForm();
+    packageSelect.addEventListener('change', updateSidebarBookingForm);
+    document.getElementById('guests').addEventListener('change', updateSidebarBookingForm);
     
-    // Add event listeners
-    packageSelect.addEventListener('change', updateBookingForm);
-    dateSelect.addEventListener('change', updateBookingForm);
-    guestsSelect.addEventListener('change', updateBookingForm);
+    updateSidebarBookingForm();
 }
 
-// Update booking form based on selections
-function updateBookingForm() {
-    const selectedPackageId = packageSelect.value;
-    const selectedGuests = parseInt(guestsSelect.value);
+// Update sidebar booking form
+function updateSidebarBookingForm() {
+    const packageId = document.getElementById('package-select').value;
+    const guests = parseInt(document.getElementById('guests').value);
     
-    // Find selected package
-    const selectedPackage = activityData.pricing.find(pkg => pkg.id == selectedPackageId);
+    const selectedPackage = activityData.pricing.find(pkg => pkg.id == packageId);
     
     if (selectedPackage) {
-        // Update price display
-        pricePerPerson.textContent = `NAD ${selectedPackage.price.toFixed(2)}`;
-        guestCount.textContent = selectedGuests;
-        totalPrice.textContent = `NAD ${(selectedPackage.price * selectedGuests).toFixed(2)}`;
+        document.getElementById('price-per-person').textContent = `NAD ${selectedPackage.price.toFixed(2)}`;
+        document.getElementById('guest-count').textContent = guests;
+        document.getElementById('total-price').textContent = `NAD ${(selectedPackage.price * guests).toFixed(2)}`;
     }
 }
 
-// Set up event listeners
+// Setup event listeners
 function setupEventListeners() {
-    // Booking form submission
-    document.getElementById('booking-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        handleBooking();
-    });
+    const bookingForm = document.getElementById('booking-form');
+    if (bookingForm) {
+        bookingForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const packageId = document.getElementById('package-select').value;
+            const scheduleId = document.getElementById('date-select').value;
+            const guests = document.getElementById('guests').value;
+            
+            openBookingModal(packageId, scheduleId, guests);
+        });
+    }
     
-    // Wishlist button
-    document.getElementById('wishlist-btn').addEventListener('click', function() {
-        addToWishlist();
-    });
+    const wishlistBtn = document.getElementById('wishlist-btn');
+    if (wishlistBtn) {
+        wishlistBtn.addEventListener('click', function() {
+            this.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                Added to Wishlist
+            `;
+            this.disabled = true;
+        });
+    }
     
-    // Write review button
-    if (writeReviewBtn) {
-        writeReviewBtn.addEventListener('click', function() {
+    const writeReviewBtn = document.getElementById('write-review-btn');
+    const reviewModal = document.getElementById('review-modal');
+    const closeReviewModal = document.getElementById('close-review-modal');
+    
+    if (writeReviewBtn && reviewModal) {
+        writeReviewBtn.addEventListener('click', () => {
             reviewModal.classList.add('active');
         });
-    }
-    
-    // Close modal
-    if (closeModal) {
-        closeModal.addEventListener('click', function() {
+        
+        closeReviewModal.addEventListener('click', () => {
             reviewModal.classList.remove('active');
         });
-    }
-    
-    // Close modal when clicking outside
-    window.addEventListener('click', function(e) {
-        if (e.target === reviewModal) {
-            reviewModal.classList.remove('active');
-        }
-    });
-    
-    // Review form submission
-    if (reviewForm) {
-        reviewForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            submitReview();
-        });
-    }
-    
-    // Rating stars
-    if (ratingStars) {
-        ratingStars.addEventListener('click', function(e) {
-            if (e.target.classList.contains('star')) {
-                const rating = parseInt(e.target.getAttribute('data-rating'));
-                setRating(rating);
+        
+        window.addEventListener('click', (e) => {
+            if (e.target === reviewModal) {
+                reviewModal.classList.remove('active');
             }
         });
     }
-}
-
-// Handle booking submission
-function handleBooking() {
-    const selectedPackageId = packageSelect.value;
-    const selectedScheduleId = dateSelect.value;
-    const guests = guestsSelect.value;
     
-    // Find selected package and schedule
-    const selectedPackage = activityData.pricing.find(pkg => pkg.id == selectedPackageId);
-    const selectedSchedule = activityData.schedules.find(sch => sch.id == selectedScheduleId);
-    
-    if (selectedPackage && selectedSchedule) {
-        // In a real app, this would make an API call to create the booking
-        alert(`Booking confirmed!\n\nActivity: ${activityData.title}\nPackage: ${selectedPackage.packageType}\nDate: ${formatDate(selectedSchedule.scheduleDate)}\nGuests: ${guests}\nTotal: NAD ${(selectedPackage.price * guests).toFixed(2)}`);
-        
-        // Redirect to booking confirmation or profile
-        // window.location.href = '/profile/bookings';
-    }
-}
-
-// Add to wishlist
-function addToWishlist() {
-    // In a real app, this would make an API call to add to wishlist
-    alert(`${activityData.title} has been added to your wishlist!`);
-    
-    // Update button text/state
-    const wishlistBtn = document.getElementById('wishlist-btn');
-    wishlistBtn.innerHTML = `
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-        </svg>
-        Added to Wishlist
-    `;
-    wishlistBtn.disabled = true;
-}
-
-// Set rating for review
-function setRating(rating) {
-    reviewRating.value = rating;
-    
-    // Update star display
-    const stars = ratingStars.querySelectorAll('.star');
-    stars.forEach((star, index) => {
-        if (index < rating) {
-            star.classList.add('active');
-        } else {
-            star.classList.remove('active');
-        }
+    const shareButtons = document.querySelectorAll('.share-btn');
+    shareButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const platform = this.classList.contains('facebook') ? 'Facebook' : 
+                           this.classList.contains('twitter') ? 'Twitter' : 'WhatsApp';
+            alert(`Sharing on ${platform}...`);
+        });
     });
-}
-
-// Submit review
-function submitReview() {
-    const rating = parseInt(reviewRating.value);
-    const title = document.getElementById('review-title').value;
-    const comment = document.getElementById('review-comment').value;
     
-    if (rating === 0) {
-        alert('Please select a rating');
-        return;
+    const contactBtn = document.querySelector('.organizer-contact .btn-secondary');
+    if (contactBtn) {
+        contactBtn.addEventListener('click', () => {
+            window.location.href = `mailto:${activityData.company.contactEmail}`;
+        });
     }
-    
-    if (!title || !comment) {
-        alert('Please fill in all fields');
-        return;
-    }
-    
-    // In a real app, this would make an API call to submit the review
-    alert('Thank you for your review!');
-    
-    // Close modal
-    reviewModal.classList.remove('active');
-    
-    // Reset form
-    reviewForm.reset();
-    setRating(0);
 }
 
 // Helper functions

@@ -207,6 +207,27 @@ app.engine('hbs', engine({
         contains: function(array, value) {
             if (!Array.isArray(array)) return false;
             return array.includes(value);
+        },
+        // Helper to determine active navigation state
+        isActiveNav: function(currentPath, navPage) {
+            switch(navPage) {
+                case 'activities':
+                    return currentPath.startsWith('/activities');
+                case 'events':
+                    return currentPath.startsWith('/events');
+                case 'attractions':
+                    return currentPath.startsWith('/attractions');
+                case 'profile':
+                    return currentPath.startsWith('/profile') && !currentPath.includes('/user-management');
+                case 'user-management':
+                    return currentPath.includes('/user-management');
+                default:
+                    return false;
+            }
+        },
+        // Helper to serialize data as JSON
+        json: function(context) {
+            return JSON.stringify(context);
         }
     }
 }));
@@ -218,6 +239,12 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Middleware to make current path available in templates
+app.use((req, res, next) => {
+    res.locals.path = req.path;
+    next();
+});
 
 // Import routes
 const indexRouter = require('./routes/index');

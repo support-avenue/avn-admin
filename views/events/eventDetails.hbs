@@ -62,6 +62,11 @@
                 </div>
             </section>
 
+            <!-- Why Book Now Section -->
+            <section class="section" id="why-book-now">
+                <!-- Will be populated by JavaScript -->
+            </section>
+
             <!-- Schedule Section -->
             <section class="section">
                 <h2>Schedule</h2>
@@ -99,6 +104,11 @@
                 <div class="sponsors-container" id="sponsors-container">
                     <!-- Sponsors will be populated by JavaScript -->
                 </div>
+            </section>
+
+            <!-- Location & Map Section -->
+            <section class="section" id="location-section">
+                <!-- Location and map will be populated by JavaScript -->
             </section>
 
             <!-- Reviews Section -->
@@ -169,6 +179,104 @@
                         </svg>
                         Add to Wishlist
                     </button>
+                </div>
+            </div>
+
+            <!-- Group & Family Section -->
+            <div class="section" id="group-family-section">
+                <!-- Will be populated by JavaScript -->
+            </div>
+
+            <!-- Countdown Timer -->
+            <div id="countdown-timer" class="countdown" style="display: none;"></div>
+
+            <!-- Ticket Availability -->
+            <div id="ticket-availability" class="ticket-availability" style="display: none;"></div>
+
+            <!-- Payment Section -->
+            <div class="payment-section" id="payment-section" style="display: none;">
+                <h3 class="section-title">Payment Details</h3>
+                
+                <!-- Payment method selection -->
+                <div class="form-group">
+                    <label>Select Payment Method</label>
+                    <div class="payment-methods">
+                        <div class="payment-method" data-method="visa">
+                            <input type="radio" id="payment-visa" name="payment-method" value="visa" required>
+                            <label for="payment-visa">
+                                <span class="method-icon">VISA</span>
+                                <span class="method-name">VISA Card</span>
+                            </label>
+                        </div>
+                        <div class="payment-method" data-method="mastercard">
+                            <input type="radio" id="payment-mastercard" name="payment-method" value="mastercard" required>
+                            <label for="payment-mastercard">
+                                <span class="method-icon">MC</span>
+                                <span class="method-name">MasterCard</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Card payment instructions -->
+                <div class="payment-instructions" id="card-instructions" style="display: none;">
+                    <h4>Card Payment Instructions</h4>
+                    <p>1. Click "Pay Now" to be redirected to a secure payment gateway</p>
+                    <p>2. Enter your card details as requested</p>
+                    <p>3. You will be redirected back to this page after payment</p>
+                    <p>4. Please ensure your card has sufficient funds</p>
+                    <p>5. You will receive a confirmation email with your ticket details</p>
+                    
+                    <div class="card-notice">
+                        <p><strong>Important:</strong> All card transactions are processed securely and we do not store your card details.</p>
+                    </div>
+                </div>
+                
+                <!-- QR code display -->
+                <div class="payment-confirmation" id="payment-confirmation" style="display: none;">
+                    <h4>Payment Successful!</h4>
+                    <div class="qr-code-container">
+                        <div class="qr-code" id="qr-code"></div>
+                        <p class="qr-reference">Your Ticket Reference: <span class="reference-number">REF123456</span></p>
+                    </div>
+                    <p class="confirmation-message">
+                        <strong>Congratulations!</strong> Your payment has been successfully processed.
+                        Your ticket is now active and can be found in your profile under "My Tickets".
+                    </p>
+                    <p class="next-steps">
+                        <strong>Next Steps:</strong>
+                        <ol>
+                            <li>Check your email for a confirmation</li>
+                            <li>Access your tickets in your profile</li>
+                            <li>Print or save your QR code for entry</li>
+                        </ol>
+                    </p>
+                </div>
+                
+                <!-- Payment buttons -->
+                <div class="form-group">
+                    <button type="button" id="pay-now-btn" class="btn-primary btn-block" style="display: none;">Pay Now</button>
+                </div>
+            </div>
+            
+            <!-- Booking Summary -->
+            <div class="booking-summary" id="booking-summary">
+                <h3>Selected Booking Summary</h3>
+                <div class="summary-item">
+                    <span class="summary-label">Ticket Type:</span>
+                    <span id="ticket-type-display">3-Day Pass</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Price per Ticket:</span>
+                    <span id="current-price-display">NAD 280.00</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Original Price:</span>
+                    <span id="original-price-display">NAD 350.00</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Discount:</span>
+                    <span id="discount-display">20% off early bird</span>
                 </div>
             </div>
 

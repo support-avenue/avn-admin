@@ -1,379 +1,653 @@
-// editAttraction.js - Comprehensive logic for editing attractions
+// Multi-step Edit Attraction Form JavaScript
 
 $(document).ready(function() {
     // State management
-    const state = {
-        serviceIndex: 0,
-        uploadedFiles: [],
-        primaryImageIndex: 0,
-        existingImages: [],
-        removedImageIds: []
-    };
+    let currentStep = 1;
+    const totalSteps = 8;
+    let uploadedFiles = [];
+    let serviceIndex = 0;
+    let tags = [];
+    let formData = {};
+    let existingPhotos = [];
+    let removedPhotoIds = [];
 
-    // Attraction ID from URL
-    const attractionId = window.location.pathname.split('/').pop();
+    // Initialize
+    init();
 
-    // Initialize the form
-    initializeForm();
-
-    function initializeForm() {
-        // Load existing attraction data
+    function init() {
         loadAttractionData();
-        
-        setupImageUpload();
-        setupServiceManagement();
-        setupFormValidation();
         setupEventListeners();
+        updateProgress();
+        loadDraftIfExists();
+        console.log('Multi-step edit form initialized');
     }
 
-    // ========== LOAD EXISTING ATTRACTION DATA ==========
     function loadAttractionData() {
+        const attractionId = $('#attraction-id').val();
+        
         $.ajax({
             url: `/api/attractions/${attractionId}`,
             method: 'GET',
             success: function(response) {
                 const attraction = response.attraction;
-                populateFormData(attraction);
-                setupInitialServices(attraction.servicesAmenities || []);
-                setupInitialImages(attraction.photos);
+                
+                // Initialize existing photos
+                existingPhotos = attraction.images || [];
+                
+                // Initialize tags
+                if (attraction.tags && Array.isArray(attraction.tags)) {
+                    tags = attraction.tags;
+                    renderTags();
+                }
+                
+                // Initialize services
+                if (attraction.servicesAmenities && attraction.servicesAmenities.length > 0) {
+                    serviceIndex = attraction.servicesAmenities.length;
+                }
+                
+                // Update character counts
+                updateCharCount($('#attraction-title'), 'titleCount');
+                updateCharCount($('#attraction-description'), 'descCount');
             },
             error: function(xhr, status, error) {
-                console.error('Error loading attraction ', error);
-                showNotification('error', 'Failed to load attraction data. Please try again.');
+                console.error('Error loading attraction data:', error);
+                showNotification('Failed to load attraction data. Please try again.', 'error');
             }
         });
     }
 
-    function populateFormData(attraction) {
-        // Basic Information
-        $('#attraction-title').val(attraction.title);
-        $('#attraction-category').val(attraction.categoryId);
-        $('#attraction-description').val(attraction.description);
-        $('#attraction-theme').val(attraction.theme || '');
-        
-        // Location Information
-        $('#attraction-location').val(attraction.location.locationName);
-        $('#attraction-address').val(attraction.location.address);
-        $('#attraction-city').val(attraction.location.city);
-        $('#attraction-state').val(attraction.location.stateProvince || '');
-        $('#attraction-country').val(attraction.location.country);
-        $('#attraction-postal-code').val(attraction.location.postalCode || '');
-        $('#attraction-latitude').val(attraction.location.latitude || '');
-        $('#attraction-longitude').val(attraction.location.longitude || '');
-        
-        // Visitor Information
-        $('#attraction-pricing').val(attraction.pricing || '');
-        $('#attraction-best-times').val(attraction.bestTimesToVisit || '');
-        $('#attraction-transportation').val(attraction.transportation || '');
-        $('#attraction-what-to-bring').val(attraction.whatToBring || '');
-        
-        // Safety Information
-        $('#attraction-safety-rules').val(attraction.safetyRules ? attraction.safetyRules.join('\n') : '');
-        $('#attraction-health-security').val(attraction.healthSecurity || '');
-        
-        // Organizer Information
-        $('#company-name').val(attraction.company.companyName);
-        $('#company-website').val(attraction.company.website || '');
-        $('#company-email').val(attraction.company.contactEmail);
-        $('#company-phone').val(attraction.company.contactPhone);
-        $('#company-description').val(attraction.company.description || '');
+    // Event Listeners
+    function setupEventListeners() {
+        // Step navigation
+        $('[data-next]').on('click', function() {
+            const nextStep = parseInt($(this).data('next'));
+            console.log('Next step:', nextStep);
+            if (validateStep(currentStep)) {
+                goToStep(nextStep);
+            }
+        });
+
+        $('[data-prev]').on('click', function() {
+            const prevStep = parseInt($(this).data('prev'));
+            console.log('Previous step:', prevStep);
+            goToStep(prevStep);
+        });
+
+        // Back button
+        $('#backBtn').on('click', function() {
+            if (confirm('Are you sure you want to leave? Your changes will be saved as a draft.')) {
+                saveDraft();
+                window.history.back();
+            }
+        });
+
+        // Save draft
+        $('#saveDraftBtn').on('click', function() {
+            saveDraft();
+            showNotification('Draft saved successfully!', 'success');
+        });
+
+        // Form submission
+        $('#editAttractionForm').on('submit', handleSubmit);
+
+        // Delete attraction
+        $('#deleteAttractionBtn').on('click', function() {
+            if (confirm('Are you sure you want to delete this attraction? This action cannot be undone.')) {
+                deleteAttraction();
+            }
+        });
+
+        // Character counters
+        $('#attraction-title').on('input', function() {
+            updateCharCount(this, 'titleCount');
+        });
+
+        $('#attraction-description').on('input', function() {
+            updateCharCount(this, 'descCount');
+        });
+
+        // Image upload
+        setupImageUpload();
+
+        // Tags input
+        setupTagsInput();
+
+        // Service management
+        setupServiceManagement();
     }
 
-    function setupInitialServices(services) {
-        // Clear existing services
-        $('#services-section').empty();
-        
-        if (services && services.length > 0) {
-            services.forEach((service, index) => {
-                addServiceWithData(service, index);
-            });
-        } else {
-            // Add at least one empty service
-            addService();
+    // Step Navigation
+    function goToStep(step) {
+        if (step < 1 || step > totalSteps) return;
+
+        // Hide current step
+        $(`.form-step[data-step="${currentStep}"]`).removeClass('active');
+
+        // Show next step
+        currentStep = step;
+        $(`.form-step[data-step="${currentStep}"]`).addClass('active');
+
+        // Update progress
+        updateProgress();
+
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+        const progress = (currentStep / totalSteps) * 100;
+        $('#progressFill').css('width', progress + '%');
+    }
+
+    // Validation
+    function validateStep(step) {
+        let isValid = true;
+        const $step = $(`.form-step[data-step="${step}"]`);
+
+        // Clear previous errors
+        $step.find('.form-control').removeClass('error');
+        $step.find('.error-message').removeClass('show').text('');
+
+        // Get required fields in current step
+        const $requiredFields = $step.find('[required]');
+
+        $requiredFields.each(function() {
+            const $field = $(this);
+            const fieldName = $field.siblings('label').text().replace('*', '').trim();
+
+            if (!$field.val() || $field.val().trim() === '') {
+                showFieldError($field, `${fieldName} is required`);
+                isValid = false;
+            }
+        });
+
+        // Step-specific validation
+        switch(step) {
+            case 1:
+                isValid = validateBasicInfo() && isValid;
+                break;
+            case 2:
+                isValid = validateLocation() && isValid;
+                break;
+            case 3:
+                isValid = validateVisitorInfo() && isValid;
+                break;
         }
-        
-        updateServiceRemoveButtons();
-    }
 
-    function setupInitialImages(photos) {
-        state.existingImages = photos || [];
-        
-        if (photos && photos.length > 0) {
-            photos.forEach((photo, index) => {
-                addExistingImagePreview(photo, index);
-            });
+        if (!isValid) {
+            showNotification('Please fix the errors before continuing', 'error');
         }
+
+        return isValid;
     }
 
-    // ========== IMAGE UPLOAD MANAGEMENT ==========
+    function validateBasicInfo() {
+        let isValid = true;
+
+        // Title length
+        const title = $('#attraction-title').val();
+        if (title.length < 5) {
+            showFieldError($('#attraction-title'), 'Title must be at least 5 characters');
+            isValid = false;
+        }
+
+        // Description length
+        const description = $('#attraction-description').val();
+        if (description.length < 20) {
+            showFieldError($('#attraction-description'), 'Description must be at least 20 characters');
+            isValid = false;
+        }
+
+        // Category selected
+        if (!$('#attraction-category').val()) {
+            showFieldError($('#attraction-category'), 'Please select a category');
+            isValid = false;
+        }
+
+        // Type selected
+        if (!$('#attraction-type').val()) {
+            showFieldError($('#attraction-type'), 'Please select a type');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateLocation() {
+        let isValid = true;
+
+        // City is required
+        if (!$('#attraction-city').val()) {
+            showFieldError($('#attraction-city'), 'City is required');
+            isValid = false;
+        }
+
+        // Address is required
+        if (!$('#attraction-address').val()) {
+            showFieldError($('#attraction-address'), 'Address is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function validateVisitorInfo() {
+        let isValid = true;
+
+        // Transportation is required
+        if (!$('#attraction-transportation').val()) {
+            showFieldError($('#attraction-transportation'), 'Transportation & Access is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    function showFieldError($field, message) {
+        $field.addClass('error');
+        const errorId = $field.attr('id') + 'Error';
+        $('#' + errorId).text(message).addClass('show');
+    }
+
+    // Character Count
+    function updateCharCount(input, counterId) {
+        const count = $(input).val().length;
+        $('#' + counterId).text(count);
+    }
+
+    // Image Upload
     function setupImageUpload() {
-        $('#image-upload-area').on('click', function(e) {
-            if ($(e.target).closest('.upload-placeholder').length > 0) {
-                $('#attraction-images').click();
-            }
+        const $uploadZone = $('#image-upload-area');
+        const $fileInput = $('#attraction-images');
+
+        console.log('Setting up image upload');
+
+        // Click to upload
+        $uploadZone.on('click', function(e) {
+            e.preventDefault();
+            console.log('Upload zone clicked');
+            $fileInput.trigger('click');
         });
 
-        $('#attraction-images').on('change', function(e) {
-            handleImageUpload(e.target.files);
-            this.value = '';
-        });
-
-        const uploadArea = $('#image-upload-area')[0];
-        
-        uploadArea.addEventListener('dragover', function(e) {
+        // Drag and drop
+        $uploadZone.on('dragover', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).addClass('drag-over');
         });
 
-        uploadArea.addEventListener('dragleave', function(e) {
+        $uploadZone.on('dragleave', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).removeClass('drag-over');
         });
 
-        uploadArea.addEventListener('drop', function(e) {
+        $uploadZone.on('drop', function(e) {
             e.preventDefault();
             e.stopPropagation();
             $(this).removeClass('drag-over');
-            handleImageUpload(e.dataTransfer.files);
+
+            console.log('Files dropped');
+            const files = e.originalEvent.dataTransfer.files;
+            handleImageFiles(files);
         });
 
-        $(document).on('click', '.remove-image', function() {
-            const dataType = $(this).data('type');
-            const dataIndex = parseInt($(this).data('index'));
-            
-            if (dataType === 'existing') {
-                removeExistingImage(dataIndex);
+        // File input change
+        $fileInput.on('change', function(e) {
+            console.log('File input changed');
+            console.log('Files selected:', this.files.length);
+            if (this.files.length > 0) {
+                handleImageFiles(this.files);
+            }
+        });
+
+        // Remove image
+        $(document).on('click', '.remove-image', function(e) {
+            e.stopPropagation();
+            const type = $(this).data('type');
+            const index = $(this).data('index');
+
+            if (type === 'existing') {
+                removeExistingImage(index);
             } else {
-                removeNewImage(dataIndex);
+                removeNewImage(index);
             }
         });
 
-        $(document).on('click', '.set-primary', function() {
-            const dataType = $(this).data('type');
-            const dataIndex = parseInt($(this).data('index'));
-            setPrimaryImage(dataType, dataIndex);
+        // Set primary
+        $(document).on('click', '.set-primary', function(e) {
+            e.stopPropagation();
+            const type = $(this).data('type');
+            const index = $(this).data('index');
+
+            if (type === 'existing') {
+                setPrimaryExistingImage(index);
+            } else {
+                setPrimaryNewImage(index);
+            }
         });
+
+        // Caption input
+        $(document).on('input', '.caption-input', function() {
+            const index = $(this).data('index');
+            const type = $(this).data('type') || 'existing';
+
+            if (type === 'existing' && existingPhotos[index]) {
+                existingPhotos[index].caption = $(this).val();
+            } else if (type === 'new' && uploadedFiles[index]) {
+                uploadedFiles[index].caption = $(this).val();
+            }
+        });
+
+        // Drag and drop reordering
+        setupImageDragDrop();
     }
 
-    function handleImageUpload(files) {
-        const validFiles = [];
-        
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            
-            if (!file.type.match('image.*')) {
-                showNotification('error', `${file.name} is not an image file`);
-                continue;
-            }
+    function handleImageFiles(files) {
+        const maxFiles = 10;
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
-            if (file.size > 5 * 1024 * 1024) {
-                showNotification('error', `${file.name} exceeds 5MB limit`);
-                continue;
-            }
+        console.log('Processing', files.length, 'files');
 
-            validFiles.push(file);
+        // Check if would exceed max files
+        if (uploadedFiles.length + files.length > maxFiles) {
+            showNotification(`Maximum ${maxFiles} images allowed`, 'error');
+            return;
         }
 
-        validFiles.forEach(file => {
-            const fileIndex = state.uploadedFiles.length;
-            state.uploadedFiles.push(file);
+        let processedCount = 0;
+        const filesToProcess = Array.from(files);
 
+        filesToProcess.forEach((file, index) => {
+            console.log('Processing file:', file.name, file.type, file.size);
+
+            // Validate file type
+            if (!allowedTypes.includes(file.type.toLowerCase())) {
+                showNotification(`${file.name} is not a valid image type. Use JPG, PNG, or WebP.`, 'error');
+                processedCount++;
+                return;
+            }
+
+            // Validate file size
+            if (file.size > maxSize) {
+                showNotification(`${file.name} exceeds 5MB limit`, 'error');
+                processedCount++;
+                return;
+            }
+
+            // Read and preview
             const reader = new FileReader();
             reader.onload = function(e) {
-                addNewImagePreview(fileIndex, file, e.target.result);
+                console.log('File loaded:', file.name);
+
+                const imageData = {
+                    file: file,
+                    url: e.target.result,
+                    isPrimary: uploadedFiles.length === 0 && existingPhotos.length === 0, // First image is primary
+                    caption: ''
+                };
+
+                uploadedFiles.push(imageData);
+                processedCount++;
+
+                // Render after all files processed
+                if (processedCount === filesToProcess.length) {
+                    renderImagePreview();
+                    showNotification(`${uploadedFiles.length} image(s) ready`, 'success');
+                }
             };
+
+            reader.onerror = function(error) {
+                console.error('Error reading file:', error);
+                showNotification(`Error reading ${file.name}`, 'error');
+                processedCount++;
+            };
+
             reader.readAsDataURL(file);
         });
-
-        updateImageValidation();
     }
 
-    function addNewImagePreview(fileIndex, file, dataUrl) {
-        const isPrimary = fileIndex === state.primaryImageIndex && state.existingImages.length === 0;
-        
-        const previewHtml = `
-            <div class="uploaded-image-item" data-file-index="${fileIndex}" data-file-type="new">
-                ${isPrimary ? '<span class="primary-badge">Primary</span>' : ''}
-                <img src="${dataUrl}" alt="Preview" class="image-preview">
-                <div class="image-info">
-                    <span class="image-name">${truncateFileName(file.name, 20)}</span>
-                    <span class="image-size">${formatFileSize(file.size)}</span>
+    function renderImagePreview() {
+        const $container = $('#uploaded-images-preview');
+
+        // Add new uploaded images to the container
+        uploadedFiles.forEach((image, index) => {
+            const $preview = $(`
+                <div class="image-preview-item" data-file-index="${index}" data-file-type="new">
+                    <img src="${image.url}" alt="Preview ${index + 1}" class="image-preview">
+                    <div class="drag-handle" title="Drag to reorder">
+                        <i class="fas fa-grip-lines"></i>
+                    </div>
+                    <button type="button" class="remove-image" data-type="new" data-index="${index}" title="Remove image">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    ${image.isPrimary ?
+                        '<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>' :
+                        `<button type="button" class="set-primary" data-type="new" data-index="${index}">Set as Primary</button>`
+                    }
+                    <div class="image-overlay">
+                        <input type="text" class="caption-input" data-type="new" data-index="${index}"
+                               placeholder="Add caption (optional)" value="${image.caption}">
+                    </div>
                 </div>
-                <div class="image-actions">
-                    ${!isPrimary ? `<button type="button" class="btn-secondary btn-sm set-primary" data-type="new" data-index="${fileIndex}">Set as Primary</button>` : ''}
-                    <button type="button" class="btn-danger btn-sm remove-image" data-type="new" data-index="${fileIndex}">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#uploaded-images-preview').append(previewHtml);
+            `);
+
+            $container.append($preview);
+        });
     }
 
-    function addExistingImagePreview(photo, photoIndex) {
-        const isPrimary = photo.isPrimary;
-        
-        const previewHtml = `
-            <div class="uploaded-image-item" data-photo-index="${photoIndex}" data-file-type="existing">
-                ${isPrimary ? '<span class="primary-badge">Primary</span>' : ''}
-                <img src="${photo.photoUrl}" alt="Existing Image" class="image-preview">
-                <div class="image-info">
-                    <span class="image-name">Image ${photoIndex + 1}</span>
-                    <span class="image-date">${formatDate(photo.uploadedAt)}</span>
-                </div>
-                <div class="image-actions">
-                    ${!isPrimary ? `<button type="button" class="btn-secondary btn-sm set-primary" data-type="existing" data-index="${photoIndex}">Set as Primary</button>` : ''}
-                    <button type="button" class="btn-danger btn-sm remove-image" data-type="existing" data-index="${photoIndex}">Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#uploaded-images-preview').append(previewHtml);
-    }
-
-    function removeExistingImage(photoIndex) {
-        const photo = state.existingImages[photoIndex];
+    function removeExistingImage(index) {
+        const photo = existingPhotos[index];
         if (photo) {
-            state.removedImageIds.push(photo.id);
-            state.existingImages.splice(photoIndex, 1);
+            removedPhotoIds.push(photo.id);
+            $(`.image-preview-item[data-photo-index="${index}"][data-file-type="existing"]`).remove();
+            showNotification('Existing image marked for removal', 'info');
+        }
+    }
+
+    function removeNewImage(index) {
+        uploadedFiles.splice(index, 1);
+        $(`.image-preview-item[data-file-index="${index}"][data-file-type="new"]`).remove();
+        showNotification('New image removed', 'info');
+    }
+
+    function setPrimaryExistingImage(index) {
+        // Remove primary from all existing
+        existingPhotos.forEach((photo, i) => {
+            photo.isPrimary = (i === index);
+        });
+        
+        // Update UI
+        $('.image-preview-item[data-file-type="existing"]').find('.primary-badge, .set-primary').remove();
+        const $item = $(`.image-preview-item[data-photo-index="${index}"][data-file-type="existing"]`);
+        $item.append('<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>');
+        showNotification('Primary image updated', 'success');
+    }
+
+    function setPrimaryNewImage(index) {
+        // Remove primary from all new
+        uploadedFiles.forEach((img, i) => {
+            img.isPrimary = (i === index);
+        });
+        
+        // Update UI
+        $('.image-preview-item[data-file-type="new"]').find('.primary-badge, .set-primary').remove();
+        const $item = $(`.image-preview-item[data-file-index="${index}"][data-file-type="new"]`);
+        $item.append('<span class="primary-badge"><i class="fas fa-star"></i> Primary</span>');
+        $item.find('.set-primary').remove();
+        showNotification('Primary image updated', 'success');
+    }
+
+    function setupImageDragDrop() {
+        let draggedItem = null;
+
+        $('.image-preview-container').on('dragstart', '.image-preview-item', function(e) {
+            draggedItem = this;
+            $(this).addClass('dragging');
+            e.originalEvent.dataTransfer.effectAllowed = 'move';
+        });
+
+        $('.image-preview-container').on('dragend', '.image-preview-item', function() {
+            $(this).removeClass('dragging');
+            draggedItem = null;
+        });
+
+        $('.image-preview-container').on('dragover', '.image-preview-item', function(e) {
+            e.preventDefault();
+            e.originalEvent.dataTransfer.dropEffect = 'move';
+
+            if (this !== draggedItem) {
+                const container = $(this).parent()[0];
+                const rect = this.getBoundingClientRect();
+                const next = (e.originalEvent.clientY - rect.top) / (rect.bottom - rect.top) > 0.5 ? 'next' : 'prev';
+
+                container.insertBefore(
+                    draggedItem,
+                    next === 'next' ? this.nextSibling : this
+                );
+            }
+        });
+
+        $('.image-preview-container').on('drop', function(e) {
+            e.preventDefault();
+            updateImageOrder();
+        });
+    }
+
+    function updateImageOrder() {
+        // Update the order of images in our arrays
+        const newOrder = [];
+        $('.image-preview-item').each(function(index) {
+            const type = $(this).data('file-type');
+            const originalIndex = $(this).data('file-index') || $(this).data('photo-index');
             
-            $(`.uploaded-image-item[data-photo-index="${photoIndex}"][data-file-type="existing"]`).remove();
-            
-            updateExistingImageIndices();
+            if (type === 'existing') {
+                newOrder.push({ type: 'existing', index: originalIndex });
+            } else {
+                newOrder.push({ type: 'new', index: originalIndex });
+            }
+        });
+        
+        // Reorder our arrays based on the new visual order
+        const newExisting = [];
+        const newUploaded = [];
+        
+        newOrder.forEach((item, newIndex) => {
+            if (item.type === 'existing') {
+                newExisting.push(existingPhotos[item.index]);
+            } else {
+                newUploaded.push(uploadedFiles[item.index]);
+            }
+        });
+        
+        existingPhotos = newExisting;
+        uploadedFiles = newUploaded;
+    }
+
+    // Tags Input
+    function setupTagsInput() {
+        $('#tagsInput').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tag = $(this).val().trim().toLowerCase();
+
+                if (tag && !tags.includes(tag)) {
+                    if (tags.length >= 20) {
+                        showNotification('Maximum 20 tags allowed', 'warning');
+                        return;
+                    }
+                    tags.push(tag);
+                    renderTags();
+                    $(this).val('');
+                    showNotification('Tag added', 'success');
+                }
+            }
+        });
+
+        $(document).on('click', '.remove-tag', function() {
+            const tag = $(this).data('tag');
+            tags = tags.filter(t => t !== tag);
+            renderTags();
+            showNotification('Tag removed', 'info');
+        });
+    }
+
+    function renderTags() {
+        const $container = $('#tagsContainer');
+        $container.empty();
+
+        if (tags.length === 0) {
+            return;
         }
-    }
 
-    function removeNewImage(fileIndex) {
-        state.uploadedFiles.splice(fileIndex, 1);
-        
-        $(`.uploaded-image-item[data-file-index="${fileIndex}"][data-file-type="new"]`).remove();
-        
-        updateNewImageIndices();
-    }
+        tags.forEach((tag, index) => {
+            const $tag = $(`
+                <div class="tag-item">
+                    <span>${tag}</span>
+                    <button type="button" class="remove-tag" data-tag="${tag}">&times;</button>
+                </div>
+            `);
 
-    function setPrimaryImage(dataType, dataIndex) {
-        if (dataType === 'existing') {
-            state.existingImages.forEach((photo, index) => {
-                photo.isPrimary = index === dataIndex;
-            });
-        } else {
-            state.primaryImageIndex = dataIndex;
-        }
-        
-        rebuildImagePreviews();
-    }
-
-    function rebuildImagePreviews() {
-        $('#uploaded-images-preview').empty();
-        
-        state.existingImages.forEach((photo, index) => {
-            addExistingImagePreview(photo, index);
-        });
-        
-        state.uploadedFiles.forEach((file, index) => {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                addNewImagePreview(index, file, e.target.result);
-            };
-            reader.readAsDataURL(file);
+            $container.append($tag);
         });
     }
 
-    function updateExistingImageIndices() {
-        $('.uploaded-image-item[data-file-type="existing"]').each(function(index) {
-            $(this).attr('data-photo-index', index);
-            $(this).find('.remove-image, .set-primary').attr('data-index', index);
-        });
-    }
-
-    function updateNewImageIndices() {
-        $('.uploaded-image-item[data-file-type="new"]').each(function(index) {
-            $(this).attr('data-file-index', index);
-            $(this).find('.remove-image, .set-primary').attr('data-index', index);
-        });
-    }
-
-    function updateImageValidation() {
-        const uploadArea = $('#image-upload-area');
-        const totalImages = state.existingImages.length + state.uploadedFiles.length - state.removedImageIds.length;
-        
-        if (totalImages > 0) {
-            uploadArea.removeClass('has-error');
-        }
-    }
-
-    // ========== SERVICE MANAGEMENT ==========
+    // Service Management
     function setupServiceManagement() {
-        $('#add-service-btn').on('click', addService);
-        $(document).on('click', '.remove-service', function() {
-            removeService($(this).closest('.service-item'));
+        $('#addServiceBtn').on('click', addService);
+        $(document).on('click', '.btn-remove-item', function() {
+            const index = $(this).data('index');
+            removeService(index);
         });
     }
 
     function addService() {
-        const serviceIndex = state.serviceIndex;
-        
+        const serviceIndex = window.serviceIndex;
+
         const serviceHtml = `
-            <div class="service-item" data-service-index="${serviceIndex}">
-                <div class="form-row">
+            <div class="dynamic-item" data-service-index="${serviceIndex}">
+                <div class="dynamic-item-header">
+                    <span class="dynamic-item-number">Service #${serviceIndex + 1}</span>
+                    <button type="button" class="btn-remove-item" data-index="${serviceIndex}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Service/Amenity Name</label>
-                        <input type="text" name="services[${serviceIndex}][name]" class="form-control" 
+                        <input type="text" name="services[${serviceIndex}][name]" class="form-control"
                                placeholder="e.g., Parking, Restrooms">
                     </div>
                     <div class="form-group">
                         <label>Description</label>
-                        <input type="text" name="services[${serviceIndex}][description]" class="form-control" 
+                        <input type="text" name="services[${serviceIndex}][description]" class="form-control"
                                placeholder="e.g., Ample parking available">
                     </div>
-                    <button type="button" class="btn-danger btn-sm remove-service">Remove</button>
                 </div>
             </div>
         `;
-        
+
         $('#services-section').append(serviceHtml);
-        state.serviceIndex++;
-        
+        window.serviceIndex++;
+
         updateServiceRemoveButtons();
     }
 
-    function addServiceWithData(service, index) {
-        const serviceHtml = `
-            <div class="service-item" data-service-index="${index}">
-                <input type="hidden" name="services[${index}][id]" value="${service.id || ''}">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Service/Amenity Name</label>
-                        <input type="text" name="services[${index}][name]" class="form-control" 
-                               value="${service.name || ''}" placeholder="e.g., Parking, Restrooms">
-                    </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" name="services[${index}][description]" class="form-control" 
-                               value="${service.description || ''}" placeholder="e.g., Ample parking available">
-                    </div>
-                    <button type="button" class="btn-danger btn-sm remove-service" 
-                            ${index === 0 ? 'style="display: none;"' : ''}>Remove</button>
-                </div>
-            </div>
-        `;
-        
-        $('#services-section').append(serviceHtml);
-        state.serviceIndex = index + 1;
-    }
-
-    function removeService($serviceItem) {
-        $serviceItem.remove();
+    function removeService(index) {
+        $(`.dynamic-item[data-service-index="${index}"]`).remove();
         updateServiceNumbers();
         updateServiceRemoveButtons();
     }
 
     function updateServiceNumbers() {
-        $('#services-section .service-item').each(function(index) {
+        $('#services-section .dynamic-item').each(function(index) {
             $(this).attr('data-service-index', index);
-            
-            $(this).find('input').each(function() {
+            $(this).find('.dynamic-item-number').text(`Service #${index + 1}`);
+
+            // Update form element names
+            $(this).find('input, select, textarea').each(function() {
                 const $element = $(this);
                 const name = $element.attr('name');
                 if (name && name.includes('services[')) {
@@ -382,343 +656,495 @@ $(document).ready(function() {
                 }
             });
         });
-        
-        state.serviceIndex = $('#services-section .service-item').length;
+
+        serviceIndex = $('#services-section .dynamic-item').length;
     }
 
     function updateServiceRemoveButtons() {
-        const serviceCount = $('#services-section .service-item').length;
-        
+        const serviceCount = $('#services-section .dynamic-item').length;
+
         if (serviceCount <= 1) {
-            $('.remove-service').hide();
+            $('.btn-remove-item').hide();
         } else {
-            $('.remove-service').show();
+            $('.btn-remove-item').show();
         }
     }
 
-    // ========== FORM VALIDATION ==========
-    function setupFormValidation() {
-        $('#attraction-latitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -90 || value > 90)) {
-                $(this).val('');
-                showNotification('error', 'Latitude must be between -90 and 90');
-            }
-        });
+    // Form Submission
+    function handleSubmit(e) {
+        e.preventDefault();
 
-        $('#attraction-longitude').on('blur', function() {
-            const value = parseFloat($(this).val());
-            if (value && (value < -180 || value > 180)) {
-                $(this).val('');
-                showNotification('error', 'Longitude must be between -180 and 180');
-            }
-        });
-    }
+        console.log('Form submitted');
 
-    function validateForm() {
-        let isValid = true;
-        const errors = [];
-
-        // Validate basic information
-        const requiredFields = [
-            { selector: '#attraction-title', name: 'Attraction Name' },
-            { selector: '#attraction-category', name: 'Category' },
-            { selector: '#attraction-description', name: 'Description' },
-            { selector: '#attraction-location', name: 'Location Name' },
-            { selector: '#attraction-address', name: 'Address' },
-            { selector: '#attraction-city', name: 'City' },
-            { selector: '#attraction-state', name: 'State/Province' },
-            { selector: '#attraction-country', name: 'Country' },
-            { selector: '#attraction-latitude', name: 'Latitude' },
-            { selector: '#attraction-longitude', name: 'Longitude' },
-            { selector: '#attraction-pricing', name: 'Entry Pricing' },
-            { selector: '#attraction-best-times', name: 'Best Times to Visit' },
-            { selector: '#attraction-transportation', name: 'Transportation & Access' },
-            { selector: '#attraction-safety-rules', name: 'Safety Rules' },
-            { selector: '#company-name', name: 'Organization Name' },
-            { selector: '#company-email', name: 'Contact Email' },
-            { selector: '#company-phone', name: 'Contact Phone' }
-        ];
-
-        requiredFields.forEach(field => {
-            const value = $(field.selector).val();
-            if (!value || value.trim() === '') {
-                errors.push(`${field.name} is required`);
-                $(field.selector).addClass('input-error');
-                isValid = false;
-            } else {
-                $(field.selector).removeClass('input-error');
-            }
-        });
-
-        // Validate email format
-        const email = $('#company-email').val();
-        if (email && !isValidEmail(email)) {
-            errors.push('Please enter a valid email address');
-            $('#company-email').addClass('input-error');
-            isValid = false;
+        // Final validation
+        if (!validateAllSteps()) {
+            return false;
         }
 
-        // Validate coordinates
-        const latitude = parseFloat($('#attraction-latitude').val());
-        const longitude = parseFloat($('#attraction-longitude').val());
-        
-        if (latitude && (latitude < -90 || latitude > 90)) {
-            errors.push('Latitude must be between -90 and 90');
-            $('#attraction-latitude').addClass('input-error');
-            isValid = false;
-        }
-        
-        if (longitude && (longitude < -180 || longitude > 180)) {
-            errors.push('Longitude must be between -180 and 180');
-            $('#attraction-longitude').addClass('input-error');
-            isValid = false;
+        // Check if at least one image is uploaded
+        if (uploadedFiles.length === 0 && existingPhotos.length === 0) {
+            showNotification('Please upload at least one image', 'error');
+            goToStep(7);
+            return false;
         }
 
-        // Validate images (must have at least one image after removals)
-        const totalImages = state.existingImages.length + state.uploadedFiles.length - state.removedImageIds.length;
-        if (totalImages === 0) {
-            errors.push('At least one image is required');
-            $('#image-upload-area').addClass('has-error');
-            isValid = false;
+        // Prepare form data
+        const formDataToSend = new FormData();
+
+        // Basic info
+        formDataToSend.append('id', $('#attraction-id').val());
+        formDataToSend.append('title', $('#attraction-title').val().trim());
+        formDataToSend.append('categoryId', $('#attraction-category').val());
+        formDataToSend.append('type', $('#attraction-type').val());
+        formDataToSend.append('status', $('#attraction-status').val());
+        formDataToSend.append('description', $('#attraction-description').val().trim());
+        formDataToSend.append('longDescription', $('#attraction-long-description').val().trim());
+        formDataToSend.append('theme', $('#attraction-theme').val().trim());
+        formDataToSend.append('featured', $('#attraction-featured').is(':checked') ? 1 : 0);
+
+        // Generate slug from title
+        const slug = $('#attraction-title').val().trim().toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        formDataToSend.append('slug', slug);
+
+        // Location info
+        formDataToSend.append('locationName', $('#attraction-location').val().trim());
+        formDataToSend.append('address', $('#attraction-address').val().trim());
+        formDataToSend.append('city', $('#attraction-city').val().trim());
+        formDataToSend.append('stateProvince', $('#attraction-state').val().trim());
+        formDataToSend.append('country', $('#attraction-country').val().trim());
+        formDataToSend.append('postalCode', $('#attraction-postal-code').val().trim());
+
+        const latitude = $('#attraction-latitude').val();
+        const longitude = $('#attraction-longitude').val();
+        if (latitude) formDataToSend.append('latitude', latitude);
+        if (longitude) formDataToSend.append('longitude', longitude);
+
+        // Meeting point
+        formDataToSend.append('meetingPoint', $('#attraction-meeting-point').val().trim());
+        formDataToSend.append('meetingPointAddress', $('#attraction-meeting-point-address').val().trim());
+
+        // Duration and difficulty
+        const durationHours = $('#attraction-duration-hours').val();
+        if (durationHours) formDataToSend.append('durationHours', durationHours);
+        formDataToSend.append('durationText', $('#attraction-duration-text').val().trim());
+        formDataToSend.append('difficultyLevel', $('#attraction-difficulty').val());
+
+        const minAge = $('#attraction-min-age').val();
+        if (minAge) formDataToSend.append('minAge', minAge);
+
+        const maxGroupSize = $('#attraction-max-group-size').val();
+        if (maxGroupSize) formDataToSend.append('maxGroupSize', maxGroupSize);
+
+        // Visitor info
+        formDataToSend.append('bestTimeToVisit', $('#attraction-best-times').val().trim());
+        formDataToSend.append('suggestedDuration', $('#attraction-duration-text').val().trim());
+
+        // Entry fees
+        const entryFees = {};
+        const adultFee = $('#entry-adult').val();
+        const childFee = $('#entry-child').val();
+        const seniorFee = $('#entry-senior').val();
+        const familyFee = $('#entry-family').val();
+
+        if (adultFee) entryFees.adult = parseFloat(adultFee);
+        if (childFee) entryFees.child = parseFloat(childFee);
+        if (seniorFee) entryFees.senior = parseFloat(seniorFee);
+        if (familyFee) entryFees.family = parseFloat(familyFee);
+
+        if (Object.keys(entryFees).length > 0) {
+            formDataToSend.append('entryFees', JSON.stringify(entryFees));
         }
 
-        if (!isValid) {
-            const firstError = $('.input-error, .has-error').first();
-            if (firstError.length) {
-                $('html, body').animate({
-                    scrollTop: firstError.offset().top - 100
-                }, 500);
-            }
-            
-            showNotification('error', 'Please fix the following errors:\n\n' + errors.join('\n'));
-        }
-
-        return isValid;
-    }
-
-    // ========== EVENT LISTENERS ==========
-    function setupEventListeners() {
-        $('#add-attraction-form').on('submit', function(e) {
-            e.preventDefault();
-            submitAttraction();
+        // Opening hours
+        const openingHours = {};
+        const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        days.forEach(day => {
+            const value = $(`#hours-${day}`).val();
+            if (value) openingHours[day] = value;
         });
 
-        $('#delete-attraction-btn').on('click', function() {
-            if (confirm('Are you sure you want to delete this attraction? This action cannot be undone.')) {
-                deleteAttraction();
-            }
-        });
-
-        $(document).on('input change', '.input-error', function() {
-            $(this).removeClass('input-error');
-        });
-    }
-
-    // ========== FORM SUBMISSION ==========
-    function submitAttraction() {
-        if (!validateForm()) {
-            return;
+        if (Object.keys(openingHours).length > 0) {
+            formDataToSend.append('openingHours', JSON.stringify(openingHours));
         }
 
-        const formData = new FormData();
-        
-        // Add basic information
-        formData.append('title', $('#attraction-title').val().trim());
-        formData.append('categoryId', $('#attraction-category').val());
-        formData.append('description', $('#attraction-description').val().trim());
-        formData.append('theme', $('#attraction-theme').val().trim());
-        
-        // Add location information
-        formData.append('locationName', $('#attraction-location').val().trim());
-        formData.append('address', $('#attraction-address').val().trim());
-        formData.append('city', $('#attraction-city').val().trim());
-        formData.append('stateProvince', $('#attraction-state').val().trim());
-        formData.append('country', $('#attraction-country').val().trim());
-        formData.append('postalCode', $('#attraction-postal-code').val().trim());
-        formData.append('latitude', $('#attraction-latitude').val());
-        formData.append('longitude', $('#attraction-longitude').val());
-        
-        // Add visitor information
-        formData.append('pricing', $('#attraction-pricing').val().trim());
-        formData.append('bestTimesToVisit', $('#attraction-best-times').val().trim());
-        formData.append('transportation', $('#attraction-transportation').val().trim());
-        formData.append('whatToBring', $('#attraction-what-to-bring').val().trim());
-        
-        // Add safety information
-        const safetyRules = $('#attraction-safety-rules').val().trim().split('\n').filter(rule => rule.trim() !== '');
-        formData.append('safetyRules', JSON.stringify(safetyRules));
-        formData.append('healthSecurity', $('#attraction-health-security').val().trim());
-        
-        // Add services/amenities
+        // Transportation
+        formDataToSend.append('transportation', $('#attraction-transportation').val().trim());
+
+        // What to bring
+        const whatToBring = $('#attraction-what-to-bring').val().trim();
+        if (whatToBring) {
+            const whatToBringArray = whatToBring.split(',').map(item => item.trim()).filter(item => item);
+            formDataToSend.append('whatToBring', JSON.stringify(whatToBringArray));
+        }
+
+        // Facilities
+        const facilities = $('#attraction-facilities').val().trim();
+        if (facilities) {
+            const facilitiesArray = facilities.split(',').map(item => item.trim()).filter(item => item);
+            formDataToSend.append('facilities', JSON.stringify(facilitiesArray));
+        }
+
+        // Guided tours
+        formDataToSend.append('guidedToursAvailable', $('#guided-tours').is(':checked') ? 1 : 0);
+        formDataToSend.append('guidedTourInfo', $('#guided-tour-info').val().trim());
+
+        // Tags
+        if (tags.length > 0) {
+            formDataToSend.append('tags', JSON.stringify(tags));
+        }
+
+        // Special designations
+        formDataToSend.append('unescoSite', $('#unesco-site').is(':checked') ? 1 : 0);
+        formDataToSend.append('nationalMonument', $('#national-monument').is(':checked') ? 1 : 0);
+
+        // Requirements and policies
+        formDataToSend.append('entranceRequirements', $('#attraction-requirements').val().trim());
+        formDataToSend.append('photographyRules', $('#attraction-photography').val().trim());
+        formDataToSend.append('accessibilityInfo', $('#attraction-accessibility').val().trim());
+        formDataToSend.append('parkingInfo', $('#attraction-parking').val().trim());
+        formDataToSend.append('publicTransportInfo', $('#attraction-public-transport').val().trim());
+
+        // Safety info
+        formDataToSend.append('safetyRules', $('#attraction-safety-rules').val().trim());
+        formDataToSend.append('healthSecurity', $('#attraction-health-security').val().trim());
+
+        // Images
+        const imagesData = uploadedFiles.map((img, index) => ({
+            url: '', // Will be filled by backend after upload
+            caption: img.caption,
+            is_primary: img.isPrimary
+        }));
+        formDataToSend.append('images_data', JSON.stringify(imagesData));
+
+        // Actual image files
+        uploadedFiles.forEach((image, index) => {
+            formDataToSend.append(`image_${index}`, image.file);
+        });
+        formDataToSend.append('images_count', uploadedFiles.length);
+
+        // Removed image IDs
+        if (removedPhotoIds.length > 0) {
+            formDataToSend.append('removedPhotoIds', JSON.stringify(removedPhotoIds));
+        }
+
+        // Services
         const services = [];
-        $('#services-section .service-item').each(function() {
-            const serviceName = $(this).find('input[name*="[name]"]').val();
-            const serviceDescription = $(this).find('input[name*="[description]"]').val();
-            
-            if (serviceName && serviceName.trim() !== '') {
-                const serviceId = $(this).find('input[name*="[id]"]').val();
-                const serviceData = {
-                    name: serviceName.trim(),
-                    description: serviceDescription.trim()
-                };
-                
-                // Include ID if it exists (for updates)
-                if (serviceId) {
-                    serviceData.id = serviceId;
-                }
-                
-                services.push(serviceData);
+        $('.dynamic-item').each(function() {
+            const index = $(this).data('service-index');
+            const name = $(`input[name="services[${index}][name]"]`).val();
+            const description = $(`input[name="services[${index}][description]"]`).val();
+
+            if (name && name.trim() !== '') {
+                services.push({
+                    name: name.trim(),
+                    description: description.trim()
+                });
             }
         });
         if (services.length > 0) {
-            formData.append('services', JSON.stringify(services));
+            formDataToSend.append('services', JSON.stringify(services));
         }
-        
-        // Add organizer information
-        formData.append('companyName', $('#company-name').val().trim());
-        formData.append('website', $('#company-website').val().trim());
-        formData.append('contactEmail', $('#company-email').val().trim());
-        formData.append('contactPhone', $('#company-phone').val().trim());
-        formData.append('companyDescription', $('#company-description').val().trim());
-        
-        // Add new images
-        state.uploadedFiles.forEach((file, index) => {
-            formData.append('newImages', file);
-        });
-        
-        // Add removed image IDs
-        if (state.removedImageIds.length > 0) {
-            formData.append('removedImageIds', JSON.stringify(state.removedImageIds));
+
+        // Contact info
+        const contactInfo = {};
+        const contactEmail = $('#contact-email').val().trim();
+        const contactPhone = $('#contact-phone').val().trim();
+        const contactWebsite = $('#contact-website').val().trim();
+
+        if (contactEmail) contactInfo.email = contactEmail;
+        if (contactPhone) contactInfo.phone = contactPhone;
+        if (contactWebsite) contactInfo.website = contactWebsite;
+
+        if (Object.keys(contactInfo).length > 0) {
+            formDataToSend.append('contactInfo', JSON.stringify(contactInfo));
         }
+
+        // Social media
+        const socialMedia = {};
+        const socialFacebook = $('#social-facebook').val().trim();
+        const socialInstagram = $('#social-instagram').val().trim();
+        const socialTwitter = $('#social-twitter').val().trim();
+        const socialLinkedin = $('#social-linkedin').val().trim();
+
+        if (socialFacebook) socialMedia.facebook = socialFacebook;
+        if (socialInstagram) socialMedia.instagram = socialInstagram;
+        if (socialTwitter) socialMedia.twitter = socialTwitter;
+        if (socialLinkedin) socialMedia.linkedin = socialLinkedin;
+
+        if (Object.keys(socialMedia).length > 0) {
+            formDataToSend.append('socialMedia', JSON.stringify(socialMedia));
+        }
+
+        // Organization info
+        formDataToSend.append('companyName', $('#company-name').val().trim());
+        formDataToSend.append('companyWebsite', $('#company-website').val().trim());
+        formDataToSend.append('companyContactEmail', $('#company-contact-email').val().trim());
+        formDataToSend.append('companyContactPhone', $('#company-contact-phone').val().trim());
+        formDataToSend.append('companyDescription', $('#company-description').val().trim());
+
+        // Submit
+        submitForm(formDataToSend);
+    }
+
+    function validateAllSteps() {
+        for (let step = 1; step <= 8; step++) {
+            if (!validateStep(step)) {
+                goToStep(step);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function submitForm(formData) {
+        const attractionId = $('#attraction-id').val();
         
-        // Show loading state
-        const submitBtn = $('#submit-btn');
-        const originalHtml = submitBtn.html();
-        submitBtn.html('<span class="spinner"></span> Updating Attraction...').prop('disabled', true);
-        
-        $('#add-attraction-form').find('input, select, textarea, button').prop('disabled', true);
-        
-        // Submit the form
+        $('#loadingOverlay').addClass('show');
+        $('#submitBtn').prop('disabled', true);
+
+        console.log('Submitting form to API...');
+
         $.ajax({
             url: `/api/attractions/${attractionId}`,
-            method: 'PUT',
-             formData,
+            type: 'PUT',
+            data: formData,
             processData: false,
             contentType: false,
             success: function(response) {
-                showNotification('success', 'Attraction updated successfully!');
-                
-                setTimeout(function() {
+                console.log('Success:', response);
+                $('#loadingOverlay').removeClass('show');
+                showNotification('Attraction updated successfully!', 'success');
+
+                // Clear draft
+                localStorage.removeItem('attractionDraft');
+
+                // Redirect to attraction page
+                setTimeout(() => {
                     window.location.href = `/attractions/${attractionId}`;
                 }, 1500);
             },
-            error: function(xhr, status, error) {
-                console.error('Error updating attraction:', error);
-                
-                let errorMessage = 'Failed to update attraction. Please try again.';
-                
+            error: function(xhr) {
+                console.error('Error updating attraction:', xhr);
+                $('#loadingOverlay').removeClass('show');
+                $('#submitBtn').prop('disabled', false);
+
+                let error = 'An error occurred. Please try again.';
                 if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
-                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    errorMessage = 'Validation errors:\n' + 
-                        xhr.responseJSON.errors.map(e => `- ${e.message}`).join('\n');
+                    error = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        error = response.message || error;
+                    } catch (e) {
+                        console.error('Could not parse error response');
+                    }
                 }
-                
-                showNotification('error', errorMessage);
-                
-                $('#add-attraction-form').find('input, select, textarea, button').prop('disabled', false);
-                submitBtn.html(originalHtml).prop('disabled', false);
+
+                showNotification(error, 'error');
             }
         });
     }
 
-    // ========== DELETE ATTRACTION ==========
     function deleteAttraction() {
+        const attractionId = $('#attraction-id').val();
+        
         $.ajax({
             url: `/api/attractions/${attractionId}`,
             method: 'DELETE',
             success: function(response) {
-                showNotification('success', 'Attraction deleted successfully!');
+                showNotification('Attraction deleted successfully!', 'success');
                 
-                setTimeout(function() {
+                // Redirect to attractions list
+                setTimeout(() => {
                     window.location.href = '/attractions';
                 }, 1500);
             },
-            error: function(xhr, status, error) {
-                console.error('Error deleting attraction:', error);
-                showNotification('error', 'Failed to delete attraction. Please try again.');
+            error: function(xhr) {
+                console.error('Error deleting attraction:', xhr);
+                
+                let error = 'Failed to delete attraction. Please try again.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    error = xhr.responseJSON.message;
+                }
+                
+                showNotification(error, 'error');
             }
         });
     }
 
-    // ========== HELPER FUNCTIONS ==========
-    function formatFileSize(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-
-    function truncateFileName(fileName, maxLength) {
-        if (fileName.length <= maxLength) return fileName;
-        
-        const extension = fileName.split('.').pop();
-        const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
-        const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 4) + '...';
-        
-        return truncatedName + '.' + extension;
-    }
-
-    function isValidEmail(email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    }
-
-    function formatDate(dateString) {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric' 
-        });
-    }
-
-    function showNotification(type, message) {
-        $('.notification').remove();
-        
-        const iconMap = {
-            success: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-            error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
-            warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
-            info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+    // Draft Management
+    function saveDraft() {
+        const draftData = {
+            step: currentStep,
+            formData: $('#addAttractionForm').serializeArray(),
+            tags: tags,
+            uploadedFiles: uploadedFiles,
+            removedPhotoIds: removedPhotoIds,
+            timestamp: new Date().toISOString()
         };
-        
-        const notification = $(`
-            <div class="notification notification-${type}">
-                <div class="notification-icon">${iconMap[type]}</div>
-                <div class="notification-content">
-                    <div class="notification-message">${message.replace(/\n/g, '<br>')}</div>
-                </div>
-                <button class="notification-close">&times;</button>
+
+        try {
+            localStorage.setItem('attractionDraft', JSON.stringify(draftData));
+            console.log('Draft saved');
+        } catch (e) {
+            console.error('Error saving draft:', e);
+        }
+    }
+
+    function loadDraftIfExists() {
+        try {
+            const draft = localStorage.getItem('attractionDraft');
+
+            if (!draft) return;
+
+            const shouldLoad = confirm('You have an unsaved draft. Would you like to continue where you left off?');
+
+            if (shouldLoad) {
+                const draftData = JSON.parse(draft);
+
+                // Restore form fields
+                draftData.formData.forEach(field => {
+                    const $field = $(`[name="${field.name}"]`);
+                    if ($field.length > 0) {
+                        if ($field.attr('type') === 'checkbox') {
+                            $field.prop('checked', field.value === '1');
+                        } else {
+                            $field.val(field.value);
+                        }
+                    }
+                });
+
+                // Restore tags
+                if (draftData.tags) {
+                    tags = draftData.tags;
+                    renderTags();
+                }
+
+                // Restore uploaded files
+                if (draftData.uploadedFiles) {
+                    uploadedFiles = draftData.uploadedFiles;
+                    renderImagePreview();
+                }
+
+                // Restore removed photo IDs
+                if (draftData.removedPhotoIds) {
+                    removedPhotoIds = draftData.removedPhotoIds;
+                }
+
+                // Restore step
+                if (draftData.step) {
+                    goToStep(draftData.step);
+                }
+
+                showNotification('Draft loaded successfully', 'success');
+            } else {
+                localStorage.removeItem('attractionDraft');
+            }
+        } catch (e) {
+            console.error('Error loading draft:', e);
+            localStorage.removeItem('attractionDraft');
+        }
+    }
+
+    // Notification System
+    function showNotification(message, type = 'info') {
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-exclamation-circle',
+            warning: 'fa-exclamation-triangle',
+            info: 'fa-info-circle'
+        };
+
+        const colors = {
+            success: '#17adc3',
+            error: '#ee5a52',
+            warning: '#f7b731',
+            info: '#283b89'
+        };
+
+        // Remove existing notifications
+        $('.notification').remove();
+
+        const $notification = $(`
+            <div class="notification notification-${type}" style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: white;
+                padding: 16px 24px;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                z-index: 10000;
+                animation: slideInRight 0.3s ease;
+                max-width: 400px;
+                border-left: 4px solid ${colors[type]};
+            ">
+                <i class="fas ${icons[type]}" style="color: ${colors[type]}; font-size: 20px;"></i>
+                <span style="flex: 1; color: #1a2456; font-size: 15px;">${message}</span>
+                <button onclick="$(this).parent().remove()" style="
+                    background: none;
+                    border: none;
+                    color: #8294c4;
+                    cursor: pointer;
+                    font-size: 18px;
+                    padding: 0;
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                ">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
         `);
-        
-        $('body').append(notification);
-        
-        setTimeout(() => notification.addClass('show'), 10);
-        
-        if (type === 'success' || type === 'info') {
-            setTimeout(() => {
-                notification.removeClass('show');
-                setTimeout(() => notification.remove(), 300);
-            }, 5000);
+
+        // Add animation
+        if ($('style#slideInRightAnimation').length === 0) {
+            $('<style id="slideInRightAnimation">')
+                .text('@keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }')
+                .appendTo('head');
         }
-        
-        notification.find('.notification-close').on('click', function() {
-            notification.removeClass('show');
-            setTimeout(() => notification.remove(), 300);
-        });
+
+        $('body').append($notification);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            $notification.fadeOut(300, function() {
+                $(this).remove();
+            });
+        }, 5000);
     }
+
+    // Auto-save draft every 2 minutes
+    setInterval(() => {
+        const hasContent = $('#addAttractionForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+            console.log('Auto-saved draft');
+        }
+    }, 120000);
+
+    // Save draft before page unload
+    $(window).on('beforeunload', function(e) {
+        const hasContent = $('#addAttractionForm').find('input, textarea, select').filter(function() {
+            return $(this).val() !== '';
+        }).length > 0;
+
+        if (hasContent) {
+            saveDraft();
+        }
+    });
+
+    // Initialize empty states
+    renderTags();
+    renderImagePreview();
 });

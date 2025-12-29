@@ -1,295 +1,1176 @@
-{{!-- views/attractions/addNewAttraction.hbs --}}
-<section class="section">
-    <div class="section-header">
-        <div class="breadcrumb">
-            <a href="/attractions">Attractions</a> / 
-            <span class="current">Add New Attraction</span>
-        </div>
-        <h2>Add New Attraction</h2>
-        <p class="section-description">Create a new attraction listing with all necessary details</p>
+{{!-- views/profile/user-management.hbs --}}
+<div class="container">
+    <!-- Progress Indicator -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
     </div>
-    
-    <div class="form-container">
-        <form class="activity-form" id="add-attraction-form" enctype="multipart/form-data">
-            
-            <!-- Basic Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Basic Information</h3>
-                
-                <div class="form-row">
+
+    <div class="container">
+        <!-- Header -->
+        <header class="form-header">
+            <button type="button" class="back-btn" id="backBtn">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="header-content">
+                <h1>User Management</h1>
+                <p class="header-subtitle">Manage all users and their permissions</p>
+            </div>
+            <button type="button" class="save-draft-btn" id="saveDraftBtn">
+                <i class="fas fa-save"></i>
+                <span>Save Draft</span>
+            </button>
+        </header>
+
+        <!-- Multi-step Form -->
+        <form id="userManagementForm" enctype="multipart/form-data">
+
+            <!-- Step 1: Basic Information -->
+            <div class="form-step active" data-step="1">
+                <div class="step-header">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h2>Basic Information</h2>
+                        <p>Enter essential user details</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="user-email" class="required">Email Address *</label>
+                        <input type="email" id="user-email" name="email" class="form-control"
+                               placeholder="e.g., john.doe@example.com" required maxlength="255">
+                        <div class="error-message" id="emailError"></div>
+                    </div>
+
                     <div class="form-group">
-                        <label for="attraction-title">Attraction Name *</label>
-                        <input type="text" id="attraction-title" name="title" class="form-control" 
-                               placeholder="e.g., Sossusvlei Dunes" required>
-                        <small class="form-help">Enter a descriptive name for your attraction</small>
+                        <label for="user-type" class="required">User Type *</label>
+                        <select id="user-type" name="userType" class="form-control" required>
+                            <option value="">Select user type</option>
+                            <option value="customer">Customer</option>
+                            <option value="organizer">Organizer</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <div class="error-message" id="userTypeError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="user-status" class="required">Status *</label>
+                        <select id="user-status" name="status" class="form-control" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="deleted">Deleted</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="email-verified" name="emailVerified" value="1">
+                            <span class="checkbox-custom"></span>
+                            <span>Email Verified</span>
+                        </label>
+                    </div>
+
+                    <!-- Password fields -->
+                    <div class="form-group full-width">
+                        <label for="user-password" class="required">Password *</label>
+                        <input type="password" id="user-password" name="password" class="form-control"
+                               placeholder="Enter password" required minlength="8">
+                        <small class="form-hint">Minimum 8 characters</small>
+                        <div class="error-message" id="passwordError"></div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="user-confirm-password" class="required">Confirm Password *</label>
+                        <input type="password" id="user-confirm-password" name="confirmPassword" class="form-control"
+                               placeholder="Confirm password" required>
+                        <div class="error-message" id="confirmPasswordError"></div>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-primary" data-next="2">
+                        Next: Personal Details <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Personal Details -->
+            <div class="form-step" data-step="2">
+                <div class="step-header">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h2>Personal Details</h2>
+                        <p>Provide personal information for the user</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="first-name">First Name</label>
+                        <input type="text" id="first-name" name="firstName" class="form-control"
+                               placeholder="e.g., John" maxlength="100">
                     </div>
                     <div class="form-group">
-                        <label for="attraction-category">Category *</label>
-                        <select id="attraction-category" name="categoryId" class="form-control" required>
-                            <option value="">Select a category</option>
-                            <option value="1">Natural</option>
-                            <option value="2">Historical</option>
-                            <option value="3">Cultural</option>
-                            <option value="4">Wildlife</option>
-                            <option value="5">Adventure</option>
-                            <option value="6">Urban</option>
-                            <option value="7">Religious</option>
+                        <label for="last-name">Last Name</label>
+                        <input type="text" id="last-name" name="lastName" class="form-control"
+                               placeholder="e.g., Doe" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone-number">Phone Number</label>
+                        <input type="tel" id="phone-number" name="phoneNumber" class="form-control"
+                               placeholder="e.g., +264 61 234 5678" maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date-of-birth">Date of Birth</label>
+                        <input type="date" id="date-of-birth" name="dateOfBirth" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" name="gender" class="form-control">
+                            <option value="">Select gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                            <option value="prefer_not_to_say">Prefer not to say</option>
+                        </select>
+                    </div>
+
+                    <!-- Profile Picture Upload -->
+                    <div class="form-group full-width">
+                        <label for="profile-picture">Profile Picture</label>
+                        <div class="image-upload-container">
+                            <div class="upload-zone" id="profile-picture-upload">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to upload profile picture</p>
+                                <small>Recommended: Square image, max 2MB (JPG, PNG, WebP)</small>
+                                <input type="file" id="profile-picture-input" name="profilePicture" class="file-input"
+                                       accept="image/*" hidden>
+                            </div>
+                            <div class="image-preview-container" id="profile-preview-container"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bio -->
+                    <div class="form-group full-width">
+                        <label for="user-bio">Bio</label>
+                        <textarea id="user-bio" name="bio" class="form-control"
+                                  rows="4" placeholder="Tell us about yourself..."></textarea>
+                        <small class="form-hint">Brief description about the user</small>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="1">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="3">
+                        Next: Address Information <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Address Information -->
+            <div class="form-step" data-step="3">
+                <div class="step-header">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h2>Address Information</h2>
+                        <p>Where is the user located?</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="address-line1">Address Line 1</label>
+                        <input type="text" id="address-line1" name="addressLine1" class="form-control"
+                               placeholder="e.g., 123 Main Street" maxlength="255">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="address-line2">Address Line 2 (Optional)</label>
+                        <input type="text" id="address-line2" name="addressLine2" class="form-control"
+                               placeholder="e.g., Apartment 4B, Suite 100" maxlength="255">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" id="city" name="city" class="form-control"
+                               placeholder="e.g., Windhoek" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="state-province">State/Province</label>
+                        <input type="text" id="state-province" name="stateProvince" class="form-control"
+                               placeholder="e.g., Khomas" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="country">Country</label>
+                        <input type="text" id="country" name="country" class="form-control"
+                               value="Namibia" placeholder="e.g., Namibia" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="postal-code">Postal Code</label>
+                        <input type="text" id="postal-code" name="postalCode" class="form-control"
+                               placeholder="e.g., 10001" maxlength="20">
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="2">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="4">
+                        Next: Preferences <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Preferences -->
+            <div class="form-step" data-step="4">
+                <div class="step-header">
+                    <div class="step-number">4</div>
+                    <div>
+                        <h2>User Preferences</h2>
+                        <p>Customize user experience settings</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Language -->
+                    <div class="form-group">
+                        <label for="language">Language</label>
+                        <select id="language" name="language" class="form-control">
+                            <option value="en">English</option>
+                            <option value="af">Afrikaans</option>
+                            <option value="de">German</option>
+                            <option value="na">Nama</option>
+                            <option value="hz">Herero</option>
+                        </select>
+                    </div>
+
+                    <!-- Timezone -->
+                    <div class="form-group">
+                        <label for="timezone">Timezone</label>
+                        <select id="timezone" name="timezone" class="form-control">
+                            <option value="Africa/Windhoek">Namibia (CAT)</option>
+                            <option value="UTC">UTC</option>
+                            <option value="Africa/Johannesburg">South Africa (SAST)</option>
+                        </select>
+                    </div>
+
+                    <!-- Currency -->
+                    <div class="form-group">
+                        <label for="currency">Currency</label>
+                        <select id="currency" name="currency" class="form-control">
+                            <option value="NAD">NAD (Namibian Dollar)</option>
+                            <option value="USD">USD (US Dollar)</option>
+                            <option value="EUR">EUR (Euro)</option>
+                            <option value="ZAR">ZAR (South African Rand)</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Format -->
+                    <div class="form-group">
+                        <label for="date-format">Date Format</label>
+                        <select id="date-format" name="dateFormat" class="form-control">
+                            <option value="YYYY-MM-DD">YYYY-MM-DD (2024-01-15)</option>
+                            <option value="DD/MM/YYYY">DD/MM/YYYY (15/01/2024)</option>
+                            <option value="MM/DD/YYYY">MM/DD/YYYY (01/15/2024)</option>
+                        </select>
+                    </div>
+
+                    <!-- Time Format -->
+                    <div class="form-group">
+                        <label for="time-format">Time Format</label>
+                        <select id="time-format" name="timeFormat" class="form-control">
+                            <option value="24h">24-hour (14:30)</option>
+                            <option value="12h">12-hour (2:30 PM)</option>
+                        </select>
+                    </div>
+
+                    <!-- Theme -->
+                    <div class="form-group">
+                        <label for="theme">Theme</label>
+                        <select id="theme" name="theme" class="form-control">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                            <option value="auto">Auto</option>
+                        </select>
+                    </div>
+
+                    <!-- Notification Preferences -->
+                    <div class="form-group full-width">
+                        <label>Notification Preferences</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="email-notifications" name="emailNotifications" value="1" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Email Notifications</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="push-notifications" name="pushNotifications" value="1" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Push Notifications</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sms-notifications" name="smsNotifications" value="1">
+                            <span class="checkbox-custom"></span>
+                            <span>SMS Notifications</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="marketing-emails" name="marketingEmails" value="1">
+                            <span class="checkbox-custom"></span>
+                            <span>Marketing Emails</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="3">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="5">
+                        Next: Interests & Preferences <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 5: Interests & Preferences -->
+            <div class="form-step" data-step="5">
+                <div class="step-header">
+                    <div class="step-number">5</div>
+                    <div>
+                        <h2>Interests & Preferences</h2>
+                        <p>Personalize user experience based on interests</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Favorite Categories -->
+                    <div class="form-group full-width">
+                        <label for="favorite-categories">Favorite Categories</label>
+                        <input type="text" id="favorite-categories" name="favoriteCategories" class="form-control"
+                               placeholder="e.g., Adventure, Cultural, Nature (comma separated)">
+                        <small class="form-hint">Comma-separated list of favorite categories</small>
+                    </div>
+
+                    <!-- Preferred Locations -->
+                    <div class="form-group full-width">
+                        <label for="preferred-locations">Preferred Locations</label>
+                        <input type="text" id="preferred-locations" name="preferredLocations" class="form-control"
+                               placeholder="e.g., Windhoek, Swakopmund, Sossusvlei (comma separated)">
+                        <small class="form-hint">Comma-separated list of preferred locations</small>
+                    </div>
+
+                    <!-- Interests -->
+                    <div class="form-group full-width">
+                        <label for="interests">Interests</label>
+                        <input type="text" id="interests" name="interests" class="form-control"
+                               placeholder="e.g., Outdoor activities, Cultural experiences, Food tours (comma separated)">
+                        <small class="form-hint">Comma-separated list of interests</small>
+                    </div>
+
+                    <!-- Accessibility Needs -->
+                    <div class="form-group full-width">
+                        <label for="accessibility-needs">Accessibility Needs</label>
+                        <input type="text" id="accessibility-needs" name="accessibilityNeeds" class="form-control"
+                               placeholder="e.g., Wheelchair access, Hearing assistance (comma separated)">
+                        <small class="form-hint">Comma-separated list of accessibility needs</small>
+                    </div>
+
+                    <!-- Dietary Restrictions -->
+                    <div class="form-group full-width">
+                        <label for="dietary-restrictions">Dietary Restrictions</label>
+                        <input type="text" id="dietary-restrictions" name="dietaryRestrictions" class="form-control"
+                               placeholder="e.g., Vegetarian, Halal, Gluten-free (comma separated)">
+                        <small class="form-hint">Comma-separated list of dietary restrictions</small>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="4">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="6">
+                        Next: Organizer Details <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 6: Organizer Details (Conditional) -->
+            <div class="form-step" data-step="6">
+                <div class="step-header">
+                    <div class="step-number">6</div>
+                    <div>
+                        <h2>Organizer Details</h2>
+                        <p>Additional information for organizers (visible if user type is organizer)</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="organization-name">Organization Name *</label>
+                        <input type="text" id="organization-name" name="organizationName" class="form-control"
+                               placeholder="e.g., Namibian Adventure Tours" maxlength="255">
+                        <div class="error-message" id="orgNameError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="organization-type">Organization Type</label>
+                        <input type="text" id="organization-type" name="organizationType" class="form-control"
+                               placeholder="e.g., Tour Operator, Event Company" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="business-registration">Business Registration Number</label>
+                        <input type="text" id="business-registration" name="businessRegistrationNumber" class="form-control"
+                               placeholder="e.g., BN 123456" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tax-id">Tax ID</label>
+                        <input type="text" id="tax-id" name="taxId" class="form-control"
+                               placeholder="e.g., VAT 123456789" maxlength="100">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="organization-website">Organization Website</label>
+                        <input type="url" id="organization-website" name="websiteUrl" class="form-control"
+                               placeholder="https://www.organization.com" maxlength="500">
+                    </div>
+
+                    <!-- Social Media Links -->
+                    <div class="form-group full-width">
+                        <label>Social Media Links</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="social-facebook">Facebook</label>
+                        <input type="url" id="social-facebook" name="socialFacebook" class="form-control"
+                               placeholder="https://facebook.com/organization">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-instagram">Instagram</label>
+                        <input type="url" id="social-instagram" name="socialInstagram" class="form-control"
+                               placeholder="https://instagram.com/organization">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-twitter">Twitter/X</label>
+                        <input type="url" id="social-twitter" name="socialTwitter" class="form-control"
+                               placeholder="https://twitter.com/organization">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-linkedin">LinkedIn</label>
+                        <input type="url" id="social-linkedin" name="socialLinkedIn" class="form-control"
+                               placeholder="https://linkedin.com/company/organization">
+                    </div>
+
+                    <!-- Verification Status -->
+                    <div class="form-group">
+                        <label for="verification-status">Verification Status</label>
+                        <select id="verification-status" name="verificationStatus" class="form-control">
+                            <option value="pending">Pending</option>
+                            <option value="verified">Verified</option>
+                            <option value="rejected">Rejected</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="attraction-description">Description *</label>
-                    <textarea id="attraction-description" name="description" class="form-control" 
-                              rows="5" placeholder="Provide a detailed description of the attraction..." required></textarea>
-                    <small class="form-help">Describe what makes this attraction special and what visitors can experience</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-theme">Theme</label>
-                    <input type="text" id="attraction-theme" name="theme" class="form-control" 
-                           placeholder="e.g., Natural Wonder, Historical Monument">
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="5">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="7">
+                        Next: Additional Settings <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Location Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Location Details</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-location">Location Name *</label>
-                        <input type="text" id="attraction-location" name="locationName" class="form-control" 
-                               placeholder="e.g., Sossusvlei Desert" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-address">Address *</label>
-                        <input type="text" id="attraction-address" name="address" class="form-control" 
-                               placeholder="e.g., Namib-Naukluft National Park" required>
-                    </div>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-city">City *</label>
-                        <input type="text" id="attraction-city" name="city" class="form-control" 
-                               placeholder="e.g., Sossusvlei" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-state">State/Province *</label>
-                        <input type="text" id="attraction-state" name="stateProvince" class="form-control" 
-                               placeholder="e.g., ǁKaras" required>
+            <!-- Step 7: Additional Settings -->
+            <div class="form-step" data-step="7">
+                <div class="step-header">
+                    <div class="step-number">7</div>
+                    <div>
+                        <h2>Additional Settings</h2>
+                        <p>Finalize account settings and permissions</p>
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-country">Country *</label>
-                        <input type="text" id="attraction-country" name="country" class="form-control" 
-                               value="Namibia" required>
+                <div class="form-grid">
+                    <!-- Terms Agreement -->
+                    <div class="form-group full-width">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="terms-agreed" name="termsAgreed" value="1" required>
+                            <span class="checkbox-custom"></span>
+                            <span>I agree to the Terms of Service and Privacy Policy *</span>
+                        </label>
+                        <div class="error-message" id="termsError"></div>
                     </div>
-                    <div class="form-group">
-                        <label for="attraction-postal-code">Postal Code</label>
-                        <input type="text" id="attraction-postal-code" name="postalCode" class="form-control" 
-                               placeholder="e.g., 90001">
+
+                    <!-- Marketing Consent -->
+                    <div class="form-group full-width">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="marketing-consent" name="marketingConsent" value="1">
+                            <span class="checkbox-custom"></span>
+                            <span>I consent to receive marketing communications</span>
+                        </label>
                     </div>
-                </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-latitude">Latitude *</label>
-                        <input type="number" id="attraction-latitude" name="latitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., -24.7386" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-longitude">Longitude *</label>
-                        <input type="number" id="attraction-longitude" name="longitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., 15.2930" required>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Visitor Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Visitor Information</h3>
-                
-                <div class="form-group">
-                    <label for="attraction-pricing">Entry Pricing *</label>
-                    <textarea id="attraction-pricing" name="pricing" class="form-control" 
-                              rows="2" placeholder="e.g., Entry fee: NAD 150 per adult, NAD 75 per child" required></textarea>
-                    <small class="form-help">Describe the pricing structure for visiting this attraction</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-best-times">Best Times to Visit *</label>
-                    <input type="text" id="attraction-best-times" name="bestTimesToVisit" class="form-control" 
-                           placeholder="e.g., Sunrise (5:00 AM), Early Morning (7:00-10:00 AM)" required>
-                    <small class="form-help">Recommend the optimal times for visitors</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-transportation">Transportation & Access *</label>
-                    <textarea id="attraction-transportation" name="transportation" class="form-control" 
-                              rows="3" placeholder="Describe how to get to the attraction and transportation options..." required></textarea>
-                    <small class="form-help">Include driving directions, distance, and available transportation</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-what-to-bring">What to Bring</label>
-                    <textarea id="attraction-what-to-bring" name="whatToBring" class="form-control" 
-                              rows="3" placeholder="e.g., Sunscreen and hat, Sturdy walking shoes, Camera (separate items with commas)"></textarea>
-                    <small class="form-help">List essential items visitors should bring</small>
-                </div>
-            </div>
-
-            <!-- Safety Rules Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Safety Rules & Guidelines</h3>
-                
-                <div class="form-group">
-                    <label for="attraction-safety-rules">Safety Rules *</label>
-                    <textarea id="attraction-safety-rules" name="safetyRules" class="form-control" 
-                              rows="4" placeholder="Enter each safety rule on a new line" required></textarea>
-                    <small class="form-help">List important safety rules (one per line)</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-health-security">Health & Security Measures</label>
-                    <textarea id="attraction-health-security" name="healthSecurity" class="form-control" 
-                              rows="3" placeholder="e.g., Carry sufficient water and sun protection. Stay on designated paths."></textarea>
-                    <small class="form-help">Describe health and security measures in place</small>
-                </div>
-            </div>
-
-            <!-- Images Upload Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Attraction Images *</h3>
-                <p class="section-help">Upload high-quality images of your attraction (at least 1 required)</p>
-                
-                <div class="image-upload-section">
-                    <div class="image-upload-area" id="image-upload-area">
-                        <div class="upload-placeholder">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <p>Drag & drop images here or click to browse</p>
-                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
-                        </div>
-                        <input type="file" id="attraction-images" name="images" class="file-input" 
-                               multiple accept="image/*" style="display: none;">
-                    </div>
-                    
-                    <div class="uploaded-images-preview" id="uploaded-images-preview">
-                        <!-- Uploaded images will appear here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Services & Amenities Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Services & Amenities</h3>
-                <p class="section-help">List services and amenities available at the attraction</p>
-                
-                <div id="services-section">
-                    <div class="service-item" data-service-index="0">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Service/Amenity Name</label>
-                                <input type="text" name="services[0][name]" class="form-control" 
-                                       placeholder="e.g., Parking, Restrooms">
-                            </div>
-                            <div class="form-group">
-                                <label>Description</label>
-                                <input type="text" name="services[0][description]" class="form-control" 
-                                       placeholder="e.g., Ample parking available">
-                            </div>
-                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
-                                Remove
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Add Service/Amenity
-                </button>
-            </div>
-
-            <!-- Associated Events & Activities (Optional) -->
-            <div class="form-section">
-                <h3 class="form-section-title">Associated Events & Activities (Optional)</h3>
-                <p class="section-help">You can link existing events and activities to this attraction later from the attraction details page</p>
-                
-                <div class="info-box">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="16" x2="12" y2="12"></line>
-                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                    </svg>
-                    <p>After creating this attraction, you can associate it with relevant events and activities from the management dashboard.</p>
-                </div>
-            </div>
-
-            <!-- Organizer/Manager Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Manager/Organization Information</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="company-name">Organization Name *</label>
-                        <input type="text" id="company-name" name="companyName" class="form-control" 
-                               placeholder="e.g., Namib Desert Park" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="company-website">Website</label>
-                        <input type="url" id="company-website" name="website" class="form-control" 
-                               placeholder="e.g., www.namibdesertpark.com.na">
+                    <!-- Account Creation Notes -->
+                    <div class="form-group full-width">
+                        <label for="admin-notes">Admin Notes (Optional)</label>
+                        <textarea id="admin-notes" name="adminNotes" class="form-control"
+                                  rows="3" placeholder="Any additional notes about this user..."></textarea>
+                        <small class="form-hint">Internal notes for administrators</small>
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="company-email">Contact Email *</label>
-                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
-                               placeholder="e.g., info@namibdesertpark.com.na" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="company-phone">Contact Phone *</label>
-                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
-                               placeholder="e.g., +264 61 234 5678" required>
-                    </div>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="6">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="fas fa-check"></i> Create User
+                    </button>
                 </div>
-
-                <div class="form-group">
-                    <label for="company-description">Organization Description</label>
-                    <textarea id="company-description" name="companyDescription" class="form-control" 
-                              rows="3" placeholder="Brief description of the managing organization"></textarea>
-                </div>
-            </div>
-
-            <!-- Form Actions -->
-            <div class="form-actions">
-                <button type="submit" class="btn-primary" id="submit-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="9 11 12 14 22 4"></polyline>
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                    </svg>
-                    Create Attraction
-                </button>
-                <button type="button" class="btn-secondary" onclick="window.location.href='/attractions'">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    Cancel
-                </button>
             </div>
         </form>
     </div>
-</section>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Creating user account...</p>
+    </div>
+</div>
+
+<script>
+    // Multi-step User Management Form JavaScript
+
+    $(document).ready(function() {
+        // State management
+        let currentStep = 1;
+        const totalSteps = 7;
+        let formData = {};
+
+        // Initialize
+        init();
+
+        function init() {
+            setupEventListeners();
+            updateProgress();
+            console.log('Multi-step user management form initialized');
+        }
+
+        // Event Listeners
+        function setupEventListeners() {
+            // Step navigation
+            $('[data-next]').on('click', function() {
+                const nextStep = parseInt($(this).data('next'));
+                console.log('Next step:', nextStep);
+                if (validateStep(currentStep)) {
+                    goToStep(nextStep);
+                }
+            });
+
+            $('[data-prev]').on('click', function() {
+                const prevStep = parseInt($(this).data('prev'));
+                console.log('Previous step:', prevStep);
+                goToStep(prevStep);
+            });
+
+            // Back button
+            $('#backBtn').on('click', function() {
+                if (confirm('Are you sure you want to leave? Your changes will be saved as a draft.')) {
+                    saveDraft();
+                    window.history.back();
+                }
+            });
+
+            // Save draft
+            $('#saveDraftBtn').on('click', function() {
+                saveDraft();
+                showNotification('Draft saved successfully!', 'success');
+            });
+
+            // Form submission
+            $('#userManagementForm').on('submit', handleSubmit);
+
+            // Password confirmation validation
+            $('#user-confirm-password').on('input', validatePasswords);
+
+            // User type change - show/hide organizer fields
+            $('#user-type').on('change', function() {
+                const userType = $(this).val();
+                const $organizerStep = $('.form-step[data-step="6"]');
+                
+                if (userType === 'organizer') {
+                    $organizerStep.show();
+                } else {
+                    $organizerStep.hide();
+                    
+                    // Skip to next step if currently on organizer step
+                    if (currentStep === 6) {
+                        goToStep(7);
+                    }
+                }
+            });
+
+            // Character counters
+            $('#user-title').on('input', function() {
+                updateCharCount(this, 'titleCount');
+            });
+
+            $('#user-description').on('input', function() {
+                updateCharCount(this, 'descCount');
+            });
+        }
+
+        // Step Navigation
+        function goToStep(step) {
+            if (step < 1 || step > totalSteps) return;
+
+            // Hide current step
+            $(`.form-step[data-step="${currentStep}"]`).removeClass('active');
+
+            // Show next step
+            currentStep = step;
+            $(`.form-step[data-step="${currentStep}"]`).addClass('active');
+
+            // Update progress
+            updateProgress();
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateProgress() {
+            const progress = (currentStep / totalSteps) * 100;
+            $('#progressFill').css('width', progress + '%');
+        }
+
+        // Validation
+        function validateStep(step) {
+            let isValid = true;
+            const $step = $(`.form-step[data-step="${step}"]`);
+
+            // Clear previous errors
+            $step.find('.form-control').removeClass('error');
+            $step.find('.error-message').removeClass('show').text('');
+
+            // Get required fields in current step
+            const $requiredFields = $step.find('[required]');
+
+            $requiredFields.each(function() {
+                const $field = $(this);
+                const fieldName = $field.siblings('label').text().replace('*', '').trim();
+
+                if (!$field.val() || $field.val().trim() === '') {
+                    showFieldError($field, `${fieldName} is required`);
+                    isValid = false;
+                }
+            });
+
+            // Step-specific validation
+            switch(step) {
+                case 1:
+                    isValid = validateBasicInfo() && isValid;
+                    break;
+                case 6: // Only validate if user type is organizer
+                    if ($('#user-type').val() === 'organizer') {
+                        isValid = validateOrganizerInfo() && isValid;
+                    }
+                    break;
+            }
+
+            if (!isValid) {
+                showNotification('Please fix the errors before continuing', 'error');
+            }
+
+            return isValid;
+        }
+
+        function validateBasicInfo() {
+            let isValid = true;
+
+            // Email format
+            const email = $('#user-email').val();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (email && !emailRegex.test(email)) {
+                showFieldError($('#user-email'), 'Please enter a valid email address');
+                isValid = false;
+            }
+
+            // Password strength
+            const password = $('#user-password').val();
+            if (password && password.length < 8) {
+                showFieldError($('#user-password'), 'Password must be at least 8 characters');
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function validateOrganizerInfo() {
+            let isValid = true;
+
+            // If user type is organizer, organization name is required
+            if ($('#user-type').val() === 'organizer') {
+                const orgName = $('#organization-name').val();
+                if (!orgName || orgName.trim() === '') {
+                    showFieldError($('#organization-name'), 'Organization name is required for organizers');
+                    isValid = false;
+                }
+            }
+
+            return isValid;
+        }
+
+        function validatePasswords() {
+            const password = $('#user-password').val();
+            const confirmPassword = $('#user-confirm-password').val();
+
+            if (password && confirmPassword && password !== confirmPassword) {
+                showFieldError($('#user-confirm-password'), 'Passwords do not match');
+                return false;
+            } else if (confirmPassword) {
+                $('#confirmPasswordError').removeClass('show').text('');
+                $('#user-confirm-password').removeClass('error');
+                return true;
+            }
+        }
+
+        function showFieldError($field, message) {
+            $field.addClass('error');
+            const errorId = $field.attr('id') + 'Error';
+            $('#' + errorId).text(message).addClass('show');
+        }
+
+        // Character Count
+        function updateCharCount(input, counterId) {
+            const count = $(input).val().length;
+            $('#' + counterId).text(count);
+        }
+
+        // Image Upload
+        function setupImageUpload() {
+            const $uploadZone = $('#profile-picture-upload');
+            const $fileInput = $('#profile-picture-input');
+
+            // Click to upload
+            $uploadZone.on('click', function(e) {
+                if (!$(e.target).is('input')) {
+                    $fileInput.click();
+                }
+            });
+
+            // File input change
+            $fileInput.on('change', function(e) {
+                if (this.files.length > 0) {
+                    const file = this.files[0];
+                    
+                    // Validate file type
+                    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                    if (!allowedTypes.includes(file.type.toLowerCase())) {
+                        showNotification('Invalid file type. Please use JPG, PNG, or WebP.', 'error');
+                        return;
+                    }
+
+                    // Validate file size (2MB max)
+                    const maxSize = 2 * 1024 * 1024;
+                    if (file.size > maxSize) {
+                        showNotification('File size exceeds 2MB limit', 'error');
+                        return;
+                    }
+
+                    // Preview image
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const $previewContainer = $('#profile-preview-container');
+                        $previewContainer.html(`
+                            <div class="image-preview-item">
+                                <img src="${e.target.result}" alt="Profile Preview" class="image-preview">
+                                <button type="button" class="remove-image" id="remove-profile-pic">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `);
+
+                        // Setup remove functionality
+                        $('#remove-profile-pic').on('click', function() {
+                            $previewContainer.empty();
+                            $fileInput.val('');
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // Form Submission
+        function handleSubmit(e) {
+            e.preventDefault();
+
+            console.log('Form submitted');
+
+            // Final validation
+            if (!validateAllSteps()) {
+                return false;
+            }
+
+            // Prepare form data
+            const formDataToSend = new FormData();
+
+            // Basic information
+            formDataToSend.append('email', $('#user-email').val().trim());
+            formDataToSend.append('userType', $('#user-type').val());
+            formDataToSend.append('status', $('#user-status').val());
+            formDataToSend.append('emailVerified', $('#email-verified').is(':checked') ? 1 : 0);
+            formDataToSend.append('password', $('#user-password').val());
+
+            // Profile information
+            const firstName = $('#first-name').val().trim();
+            const lastName = $('#last-name').val().trim();
+            if (firstName) formDataToSend.append('firstName', firstName);
+            if (lastName) formDataToSend.append('lastName', lastName);
+            
+            const phoneNumber = $('#phone-number').val().trim();
+            if (phoneNumber) formDataToSend.append('phoneNumber', phoneNumber);
+            
+            const dateOfBirth = $('#date-of-birth').val();
+            if (dateOfBirth) formDataToSend.append('dateOfBirth', dateOfBirth);
+            
+            const gender = $('#gender').val();
+            if (gender) formDataToSend.append('gender', gender);
+            
+            const bio = $('#user-bio').val().trim();
+            if (bio) formDataToSend.append('bio', bio);
+
+            // Address information
+            const addressLine1 = $('#address-line1').val().trim();
+            const addressLine2 = $('#address-line2').val().trim();
+            const city = $('#city').val().trim();
+            const stateProvince = $('#state-province').val().trim();
+            const country = $('#country').val().trim();
+            const postalCode = $('#postal-code').val().trim();
+
+            if (addressLine1) formDataToSend.append('addressLine1', addressLine1);
+            if (addressLine2) formDataToSend.append('addressLine2', addressLine2);
+            if (city) formDataToSend.append('city', city);
+            if (stateProvince) formDataToSend.append('stateProvince', stateProvince);
+            if (country) formDataToSend.append('country', country);
+            if (postalCode) formDataToSend.append('postalCode', postalCode);
+
+            // Profile picture
+            const profilePicFile = $('#profile-picture-input')[0].files[0];
+            if (profilePicFile) {
+                formDataToSend.append('profilePicture', profilePicFile);
+            }
+
+            // Preferences
+            formDataToSend.append('language', $('#language').val() || 'en');
+            formDataToSend.append('timezone', $('#timezone').val() || 'Africa/Windhoek');
+            formDataToSend.append('currency', $('#currency').val() || 'NAD');
+            formDataToSend.append('dateFormat', $('#date-format').val() || 'YYYY-MM-DD');
+            formDataToSend.append('timeFormat', $('#time-format').val() || '24h');
+            formDataToSend.append('theme', $('#theme').val() || 'light');
+            formDataToSend.append('emailNotifications', $('#email-notifications').is(':checked') ? 1 : 0);
+            formDataToSend.append('pushNotifications', $('#push-notifications').is(':checked') ? 1 : 0);
+            formDataToSend.append('smsNotifications', $('#sms-notifications').is(':checked') ? 1 : 0);
+            formDataToSend.append('marketingEmails', $('#marketing-emails').is(':checked') ? 1 : 0);
+
+            // Interests & Preferences
+            const favoriteCategories = $('#favorite-categories').val().trim();
+            if (favoriteCategories) {
+                const categories = favoriteCategories.split(',').map(cat => cat.trim()).filter(cat => cat);
+                formDataToSend.append('favoriteCategories', JSON.stringify(categories));
+            }
+
+            const preferredLocations = $('#preferred-locations').val().trim();
+            if (preferredLocations) {
+                const locations = preferredLocations.split(',').map(loc => loc.trim()).filter(loc => loc);
+                formDataToSend.append('preferredLocations', JSON.stringify(locations));
+            }
+
+            const interests = $('#interests').val().trim();
+            if (interests) {
+                const interestList = interests.split(',').map(interest => interest.trim()).filter(interest => interest);
+                formDataToSend.append('interests', JSON.stringify(interestList));
+            }
+
+            const accessibilityNeeds = $('#accessibility-needs').val().trim();
+            if (accessibilityNeeds) {
+                const needs = accessibilityNeeds.split(',').map(need => need.trim()).filter(need => need);
+                formDataToSend.append('accessibilityNeeds', JSON.stringify(needs));
+            }
+
+            const dietaryRestrictions = $('#dietary-restrictions').val().trim();
+            if (dietaryRestrictions) {
+                const restrictions = dietaryRestrictions.split(',').map(restriction => restriction.trim()).filter(restriction => restriction);
+                formDataToSend.append('dietaryRestrictions', JSON.stringify(restrictions));
+            }
+
+            // Organizer information (only if user type is organizer)
+            if ($('#user-type').val() === 'organizer') {
+                const organizationName = $('#organization-name').val().trim();
+                if (organizationName) {
+                    formDataToSend.append('organizationName', organizationName);
+                }
+
+                const organizationType = $('#organization-type').val().trim();
+                if (organizationType) formDataToSend.append('organizationType', organizationType);
+
+                const businessRegistration = $('#business-registration').val().trim();
+                if (businessRegistration) formDataToSend.append('businessRegistrationNumber', businessRegistration);
+
+                const taxId = $('#tax-id').val().trim();
+                if (taxId) formDataToSend.append('taxId', taxId);
+
+                const websiteUrl = $('#organization-website').val().trim();
+                if (websiteUrl) formDataToSend.append('websiteUrl', websiteUrl);
+
+                // Social media links
+                const socialMedia = {};
+                const facebook = $('#social-facebook').val().trim();
+                const instagram = $('#social-instagram').val().trim();
+                const twitter = $('#social-twitter').val().trim();
+                const linkedin = $('#social-linkedin').val().trim();
+
+                if (facebook) socialMedia.facebook = facebook;
+                if (instagram) socialMedia.instagram = instagram;
+                if (twitter) socialMedia.twitter = twitter;
+                if (linkedin) socialMedia.linkedin = linkedin;
+
+                if (Object.keys(socialMedia).length > 0) {
+                    formDataToSend.append('socialMedia', JSON.stringify(socialMedia));
+                }
+
+                formDataToSend.append('verificationStatus', $('#verification-status').val());
+            }
+
+            // Terms and consent
+            formDataToSend.append('termsAgreed', $('#terms-agreed').is(':checked') ? 1 : 0);
+            formDataToSend.append('marketingConsent', $('#marketing-consent').is(':checked') ? 1 : 0);
+
+            const adminNotes = $('#admin-notes').val().trim();
+            if (adminNotes) formDataToSend.append('adminNotes', adminNotes);
+
+            // Submit form
+            submitForm(formDataToSend);
+        }
+
+        function validateAllSteps() {
+            for (let step = 1; step <= totalSteps; step++) {
+                // Skip organizer step if user type is not organizer
+                if (step === 6 && $('#user-type').val() !== 'organizer') {
+                    continue;
+                }
+                
+                if (!validateStep(step)) {
+                    goToStep(step);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function submitForm(formData) {
+            $('#loadingOverlay').addClass('show');
+            $('#submitBtn').prop('disabled', true);
+
+            $.ajax({
+                url: '/api/users',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    $('#loadingOverlay').removeClass('show');
+                    showNotification('User created successfully!', 'success');
+
+                    // Clear draft
+                    localStorage.removeItem('userDraft');
+
+                    // Redirect to users list
+                    setTimeout(() => {
+                        window.location.href = '/users';
+                    }, 1500);
+                },
+                error: function(xhr) {
+                    $('#loadingOverlay').removeClass('show');
+                    $('#submitBtn').prop('disabled', false);
+
+                    let error = 'An error occurred. Please try again.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        error = xhr.responseJSON.message;
+                    } else if (xhr.responseText) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            error = response.message || error;
+                        } catch (e) {
+                            console.error('Could not parse error response');
+                        }
+                    }
+
+                    showNotification(error, 'error');
+                }
+            });
+        }
+
+        // Draft Management
+        function saveDraft() {
+            const draftData = {
+                step: currentStep,
+                formData: $('#userManagementForm').serializeArray(),
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                localStorage.setItem('userDraft', JSON.stringify(draftData));
+                console.log('Draft saved');
+            } catch (e) {
+                console.error('Error saving draft:', e);
+            }
+        }
+
+        function loadDraftIfExists() {
+            try {
+                const draft = localStorage.getItem('userDraft');
+                if (!draft) return;
+
+                const shouldLoad = confirm('You have an unsaved draft. Would you like to continue where you left off?');
+                if (shouldLoad) {
+                    const draftData = JSON.parse(draft);
+
+                    // Restore form fields
+                    draftData.formData.forEach(field => {
+                        const $field = $(`[name="${field.name}"]`);
+                        if ($field.length > 0) {
+                            if ($field.attr('type') === 'checkbox') {
+                                $field.prop('checked', field.value === '1');
+                            } else {
+                                $field.val(field.value);
+                            }
+                        }
+                    });
+
+                    // Restore step
+                    if (draftData.step) {
+                        // Make sure user type is set before going to step that might be hidden
+                        const userType = $('[name="userType"]').val();
+                        if (userType === 'organizer') {
+                            goToStep(draftData.step);
+                        } else {
+                            // If not organizer, ensure we don't go to step 6
+                            if (draftData.step !== 6) {
+                                goToStep(draftData.step);
+                            } else {
+                                goToStep(7); // Skip to step 7 if user type is not organizer
+                            }
+                        }
+                    }
+
+                    showNotification('Draft loaded successfully', 'success');
+                } else {
+                    localStorage.removeItem('userDraft');
+                }
+            } catch (e) {
+                console.error('Error loading draft:', e);
+                localStorage.removeItem('userDraft');
+            }
+        }
+
+        // Notification System
+        function showNotification(message, type = 'info') {
+            // Remove existing notifications
+            $('.notification').remove();
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+
+            const colors = {
+                success: '#17adc3',
+                error: '#ee5a52',
+                warning: '#f7b731',
+                info: '#283b89'
+            };
+
+            const $notification = $(`
+                <div class="notification notification-${type}" style="
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: white;
+                    padding: 16px 24px;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    z-index: 10000;
+                    animation: slideInRight 0.3s ease;
+                    max-width: 400px;
+                    border-left: 4px solid ${colors[type]};
+                ">
+                    <i class="fas ${icons[type]}" style="color: ${colors[type]}; font-size: 20px;"></i>
+                    <span style="flex: 1; color: #1a2456; font-size: 15px;">${message}</span>
+                    <button onclick="$(this).parent().remove()" style="
+                        background: none;
+                        border: none;
+                        color: #8294c4;
+                        cursor: pointer;
+                        font-size: 18px;
+                        padding: 0;
+                        width: 24px;
+                        height: 24px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    ">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `);
+
+            // Add animation
+            if ($('style#slideInRightAnimation').length === 0) {
+                $('<style id="slideInRightAnimation">')
+                    .text('@keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }')
+                    .appendTo('head');
+            }
+
+            $('body').append($notification);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                $notification.fadeOut(300, function() {
+                    $(this).remove();
+                });
+            }, 5000);
+        }
+
+        // Initialize image upload
+        setupImageUpload();
+    });
+</script>

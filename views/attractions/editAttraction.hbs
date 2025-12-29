@@ -1,32 +1,53 @@
-{{!-- views/attractions/editAttraction.hbs --}}
-<section class="section">
-    <div class="section-header">
-        <div class="breadcrumb">
-            <a href="/attractions">Attractions</a> / 
-            <a href="/attractions/{{attraction.id}}">{{attraction.title}}</a> / 
-            <span class="current">Edit Attraction</span>
-        </div>
-        <h2>Edit Attraction</h2>
-        <p class="section-description">Update attraction details and information</p>
+<!-- Multi-step Edit Attraction Form -->
+<div class="container">
+    <!-- Progress Indicator -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
     </div>
-    
-    <div class="form-container">
-        <form class="activity-form" id="edit-attraction-form" enctype="multipart/form-data">
+
+    <div class="container">
+        <!-- Header -->
+        <header class="form-header">
+            <button type="button" class="back-btn" id="backBtn">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="header-content">
+                <h1>Edit Attraction</h1>
+                <p class="header-subtitle">Update your attraction details</p>
+            </div>
+            <button type="button" class="save-draft-btn" id="saveDraftBtn">
+                <i class="fas fa-save"></i>
+                <span>Save Draft</span>
+            </button>
+        </header>
+
+        <!-- Multi-step Form -->
+        <form id="editAttractionForm" enctype="multipart/form-data">
             <input type="hidden" id="attraction-id" name="id" value="{{attraction.id}}">
-            
-            <!-- Basic Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Basic Information</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-title">Attraction Name *</label>
-                        <input type="text" id="attraction-title" name="title" class="form-control" 
-                               placeholder="e.g., Sossusvlei Dunes" value="{{attraction.title}}" required>
-                        <small class="form-help">Enter a descriptive name for your attraction</small>
+
+            <!-- Step 1: Basic Information -->
+            <div class="form-step active" data-step="1">
+                <div class="step-header">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h2>Basic Information</h2>
+                        <p>Tell us about your attraction</p>
                     </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Attraction Title -->
+                    <div class="form-group full-width">
+                        <label for="attraction-title" class="required">Attraction Name</label>
+                        <input type="text" id="attraction-title" name="title" class="form-control"
+                               placeholder="e.g., Sossusvlei Dunes" value="{{attraction.title}}" required maxlength="255">
+                        <span class="char-count"><span id="titleCount">0</span>/255</span>
+                        <div class="error-message" id="titleError"></div>
+                    </div>
+
+                    <!-- Category and Type -->
                     <div class="form-group">
-                        <label for="attraction-category">Category *</label>
+                        <label for="attraction-category" class="required">Category</label>
                         <select id="attraction-category" name="categoryId" class="form-control" required>
                             <option value="">Select a category</option>
                             <option value="1" {{#if (eq attraction.categoryId 1)}}selected{{/if}}>Natural</option>
@@ -37,296 +58,675 @@
                             <option value="6" {{#if (eq attraction.categoryId 6)}}selected{{/if}}>Urban</option>
                             <option value="7" {{#if (eq attraction.categoryId 7)}}selected{{/if}}>Religious</option>
                         </select>
+                        <div class="error-message" id="categoryError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-type" class="required">Type</label>
+                        <select id="attraction-type" name="type" class="form-control" required>
+                            <option value="">Select type</option>
+                            <option value="natural" {{#if (eq attraction.type 'natural')}}selected{{/if}}>Natural</option>
+                            <option value="historical" {{#if (eq attraction.type 'historical')}}selected{{/if}}>Historical</option>
+                            <option value="cultural" {{#if (eq attraction.type 'cultural')}}selected{{/if}}>Cultural</option>
+                            <option value="entertainment" {{#if (eq attraction.type 'entertainment')}}selected{{/if}}>Entertainment</option>
+                            <option value="religious" {{#if (eq attraction.type 'religious')}}selected{{/if}}>Religious</option>
+                            <option value="educational" {{#if (eq attraction.type 'educational')}}selected{{/if}}>Educational</option>
+                            <option value="architectural" {{#if (eq attraction.type 'architectural')}}selected{{/if}}>Architectural</option>
+                        </select>
+                        <div class="error-message" id="typeError"></div>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="form-group">
+                        <label for="attraction-status">Status</label>
+                        <select id="attraction-status" name="status" class="form-control">
+                            <option value="draft" {{#if (eq attraction.status 'draft')}}selected{{/if}}>Draft</option>
+                            <option value="published" {{#if (eq attraction.status 'published')}}selected{{/if}}>Published</option>
+                            <option value="closed" {{#if (eq attraction.status 'closed')}}selected{{/if}}>Closed</option>
+                            <option value="under_maintenance" {{#if (eq attraction.status 'under_maintenance')}}selected{{/if}}>Under Maintenance</option>
+                            <option value="archived" {{#if (eq attraction.status 'archived')}}selected{{/if}}>Archived</option>
+                        </select>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-group full-width">
+                        <label for="attraction-description" class="required">Short Description</label>
+                        <textarea id="attraction-description" name="description" class="form-control"
+                                  rows="3" placeholder="Brief overview of your attraction (max 500 characters)"
+                                  required maxlength="500">{{attraction.description}}</textarea>
+                        <span class="char-count"><span id="descCount">0</span>/500</span>
+                        <div class="error-message" id="descriptionError"></div>
+                    </div>
+
+                    <!-- Long Description -->
+                    <div class="form-group full-width">
+                        <label for="attraction-long-description">Detailed Description</label>
+                        <textarea id="attraction-long-description" name="longDescription" class="form-control"
+                                  rows="6" placeholder="Provide a comprehensive description of your attraction">{{attraction.longDescription}}</textarea>
+                        <small class="form-hint">Include what visitors will experience, special attractions, and what attendees can expect</small>
+                    </div>
+
+                    <!-- Theme -->
+                    <div class="form-group">
+                        <label for="attraction-theme">Theme</label>
+                        <input type="text" id="attraction-theme" name="theme" class="form-control"
+                               placeholder="e.g., Natural Wonder, Historical Monument" value="{{attraction.theme}}" maxlength="100">
+                    </div>
+
+                    <!-- Featured Attraction -->
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="attraction-featured" name="featured" value="1"
+                                   {{#if attraction.featured}}checked{{/if}}>
+                            <span class="checkbox-custom"></span>
+                            <span>Featured Attraction</span>
+                        </label>
+                        <small class="form-hint">Display prominently on homepage</small>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="attraction-description">Description *</label>
-                    <textarea id="attraction-description" name="description" class="form-control" 
-                              rows="5" placeholder="Provide a detailed description of the attraction..." required>{{attraction.description}}</textarea>
-                    <small class="form-help">Describe what makes this attraction special and what visitors can experience</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-theme">Theme</label>
-                    <input type="text" id="attraction-theme" name="theme" class="form-control" 
-                           placeholder="e.g., Natural Wonder, Historical Site" value="{{attraction.theme}}">
+                <div class="step-actions">
+                    <button type="button" class="btn btn-primary" data-next="2">
+                        Next: Location Details <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Location Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Location Details</h3>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-location">Location Name *</label>
-                        <input type="text" id="attraction-location" name="locationName" class="form-control" 
-                               placeholder="e.g., Sossusvlei Desert" value="{{attraction.location.locationName}}" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-address">Address *</label>
-                        <input type="text" id="attraction-address" name="address" class="form-control" 
-                               placeholder="e.g., Namib-Naukluft National Park" value="{{attraction.location.address}}" required>
-                    </div>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-city">City *</label>
-                        <input type="text" id="attraction-city" name="city" class="form-control" 
-                               placeholder="e.g., Sossusvlei" value="{{attraction.location.city}}" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-state">State/Province *</label>
-                        <input type="text" id="attraction-state" name="stateProvince" class="form-control" 
-                               placeholder="e.g., ǁKaras" value="{{attraction.location.stateProvince}}" required>
+            <!-- Step 2: Location Details -->
+            <div class="form-step" data-step="2">
+                <div class="step-header">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h2>Location Details</h2>
+                        <p>Where is your attraction located?</p>
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-country">Country *</label>
-                        <input type="text" id="attraction-country" name="country" class="form-control" 
-                               value="{{attraction.location.country}}" required>
+                <div class="form-grid">
+                    <!-- Location Information -->
+                    <div class="form-group full-width">
+                        <label for="attraction-location" class="required">Location Name</label>
+                        <input type="text" id="attraction-location" name="locationName" class="form-control"
+                               placeholder="e.g., Sossusvlei Desert" value="{{attraction.location.locationName}}" required maxlength="255">
+                        <div class="error-message" id="locationError"></div>
                     </div>
+
+                    <div class="form-group full-width">
+                        <label for="attraction-address" class="required">Address</label>
+                        <input type="text" id="attraction-address" name="address" class="form-control"
+                               placeholder="e.g., Namib-Naukluft National Park" value="{{attraction.location.address}}" required maxlength="500">
+                        <div class="error-message" id="addressError"></div>
+                    </div>
+
+                    <!-- City, State/Province, Country -->
+                    <div class="form-group">
+                        <label for="attraction-city" class="required">City</label>
+                        <input type="text" id="attraction-city" name="city" class="form-control"
+                               placeholder="e.g., Sossusvlei" value="{{attraction.location.city}}" required maxlength="100">
+                        <div class="error-message" id="cityError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-state">State/Province</label>
+                        <input type="text" id="attraction-state" name="stateProvince" class="form-control"
+                               placeholder="e.g., ǁKaras" value="{{attraction.location.stateProvince}}" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-country" class="required">Country</label>
+                        <input type="text" id="attraction-country" name="country" class="form-control"
+                               value="{{attraction.location.country}}" required maxlength="100">
+                    </div>
+
+                    <!-- Postal Code -->
                     <div class="form-group">
                         <label for="attraction-postal-code">Postal Code</label>
-                        <input type="text" id="attraction-postal-code" name="postalCode" class="form-control" 
-                               placeholder="e.g., 90001" value="{{attraction.location.postalCode}}">
+                        <input type="text" id="attraction-postal-code" name="postalCode" class="form-control"
+                               placeholder="e.g., 90001" value="{{attraction.location.postalCode}}" maxlength="20">
+                    </div>
+
+                    <!-- Coordinates -->
+                    <div class="form-group">
+                        <label for="attraction-latitude">Latitude</label>
+                        <input type="number" id="attraction-latitude" name="latitude" class="form-control"
+                               step="0.000001" placeholder="e.g., -24.7386" value="{{attraction.location.latitude}}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-longitude">Longitude</label>
+                        <input type="number" id="attraction-longitude" name="longitude" class="form-control"
+                               step="0.000001" placeholder="e.g., 15.2930" value="{{attraction.location.longitude}}">
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="attraction-latitude">Latitude *</label>
-                        <input type="number" id="attraction-latitude" name="latitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., -24.7386" value="{{attraction.location.latitude}}" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction-longitude">Longitude *</label>
-                        <input type="number" id="attraction-longitude" name="longitude" class="form-control" 
-                               step="0.000001" placeholder="e.g., 15.2930" value="{{attraction.location.longitude}}" required>
-                    </div>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="1">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="3">
+                        Next: Visitor Information <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Visitor Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Visitor Information</h3>
-                
-                <div class="form-group">
-                    <label for="attraction-pricing">Entry Pricing *</label>
-                    <textarea id="attraction-pricing" name="pricing" class="form-control" 
-                              rows="2" placeholder="e.g., Entry fee: NAD 150 per adult, NAD 75 per child" required>{{attraction.pricing}}</textarea>
-                    <small class="form-help">Describe the pricing structure for visiting this attraction</small>
+            <!-- Step 3: Visitor Information -->
+            <div class="form-step" data-step="3">
+                <div class="step-header">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h2>Visitor Information</h2>
+                        <p>What should visitors know about your attraction?</p>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="attraction-best-times">Best Times to Visit *</label>
-                    <input type="text" id="attraction-best-times" name="bestTimesToVisit" class="form-control" 
-                           placeholder="e.g., Sunrise (5:00 AM), Early Morning (7:00-10:00 AM)" value="{{attraction.bestTimesToVisit}}" required>
-                    <small class="form-help">Recommend the optimal times for visitors</small>
+                <div class="form-grid">
+                    <!-- Best Time to Visit -->
+                    <div class="form-group">
+                        <label for="attraction-best-times">Best Times to Visit</label>
+                        <input type="text" id="attraction-best-times" name="bestTimeToVisit" class="form-control"
+                               placeholder="e.g., Sunrise (5:00 AM), Early Morning (7:00-10:00 AM)" value="{{attraction.bestTimeToVisit}}" maxlength="100">
+                        <small class="form-hint">Recommend the optimal times for visitors</small>
+                    </div>
+
+                    <!-- Suggested Duration -->
+                    <div class="form-group">
+                        <label for="attraction-duration">Suggested Duration</label>
+                        <input type="text" id="attraction-duration" name="suggestedDuration" class="form-control"
+                               placeholder="e.g., 2-3 hours, Half day, Full day" value="{{attraction.suggestedDuration}}" maxlength="100">
+                        <small class="form-hint">Recommended time to spend at the attraction</small>
+                    </div>
+
+                    <!-- Entry Fees -->
+                    <div class="form-group full-width">
+                        <label>Entry Fees (NAD)</label>
+                        <div class="pricing-grid">
+                            <div class="pricing-input">
+                                <label for="entry-adult">Adult</label>
+                                <input type="number" id="entry-adult" name="entryFeesAdult" class="form-control"
+                                       step="0.01" placeholder="0.00" value="{{attraction.entryFees.adult}}">
+                            </div>
+                            <div class="pricing-input">
+                                <label for="entry-child">Child</label>
+                                <input type="number" id="entry-child" name="entryFeesChild" class="form-control"
+                                       step="0.01" placeholder="0.00" value="{{attraction.entryFees.child}}">
+                            </div>
+                            <div class="pricing-input">
+                                <label for="entry-senior">Senior</label>
+                                <input type="number" id="entry-senior" name="entryFeesSenior" class="form-control"
+                                       step="0.01" placeholder="0.00" value="{{attraction.entryFees.senior}}">
+                            </div>
+                            <div class="pricing-input">
+                                <label for="entry-family">Family</label>
+                                <input type="number" id="entry-family" name="entryFeesFamily" class="form-control"
+                                       step="0.01" placeholder="0.00" value="{{attraction.entryFees.family}}">
+                            </div>
+                        </div>
+                        <small class="form-hint">Leave blank for free entry</small>
+                    </div>
+
+                    <!-- Opening Hours -->
+                    <div class="form-group full-width">
+                        <label>Opening Hours</label>
+                        <div class="hours-grid">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hours-monday">Monday</label>
+                                    <input type="text" id="hours-monday" name="openingHoursMonday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.monday}}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hours-tuesday">Tuesday</label>
+                                    <input type="text" id="hours-tuesday" name="openingHoursTuesday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.tuesday}}">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hours-wednesday">Wednesday</label>
+                                    <input type="text" id="hours-wednesday" name="openingHoursWednesday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.wednesday}}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hours-thursday">Thursday</label>
+                                    <input type="text" id="hours-thursday" name="openingHoursThursday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.thursday}}">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hours-friday">Friday</label>
+                                    <input type="text" id="hours-friday" name="openingHoursFriday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.friday}}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hours-saturday">Saturday</label>
+                                    <input type="text" id="hours-saturday" name="openingHoursSaturday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.saturday}}">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="hours-sunday">Sunday</label>
+                                    <input type="text" id="hours-sunday" name="openingHoursSunday" class="form-control"
+                                           placeholder="08:00-17:00" value="{{attraction.openingHours.sunday}}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Transportation -->
+                    <div class="form-group full-width">
+                        <label for="attraction-transportation">Transportation & Access</label>
+                        <textarea id="attraction-transportation" name="transportation" class="form-control"
+                                  rows="3" placeholder="Describe how to get to the attraction and transportation options...">{{attraction.transportation}}</textarea>
+                        <small class="form-hint">Include driving directions, distance, and available transportation</small>
+                    </div>
+
+                    <!-- What to Bring -->
+                    <div class="form-group full-width">
+                        <label for="attraction-what-to-bring">What to Bring</label>
+                        <input type="text" id="attraction-what-to-bring" name="whatToBring" class="form-control"
+                               placeholder="e.g., Sunscreen and hat, Sturdy walking shoes, Camera (separate items with commas)" value="{{attraction.whatToBring}}" maxlength="1000">
+                        <small class="form-hint">Comma-separated list of essential items visitors should bring</small>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="attraction-transportation">Transportation & Access *</label>
-                    <textarea id="attraction-transportation" name="transportation" class="form-control" 
-                              rows="3" placeholder="Describe how to get to the attraction and transportation options..." required>{{attraction.transportation}}</textarea>
-                    <small class="form-help">Include driving directions, distance, and available transportation</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="attraction-what-to-bring">What to Bring</label>
-                    <textarea id="attraction-what-to-bring" name="whatToBring" class="form-control" 
-                              rows="3" placeholder="e.g., Sunscreen and hat, Sturdy walking shoes, Camera for photos (separate items with commas)">{{attraction.whatToBring}}</textarea>
-                    <small class="form-help">List essential items visitors should bring, separated by commas</small>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="2">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="4">
+                        Next: Facilities & Services <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Safety Rules Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Safety Rules & Guidelines</h3>
-                
-                <div class="form-group">
-                    <label for="attraction-safety-rules">Safety Rules *</label>
-                    <textarea id="attraction-safety-rules" name="safetyRules" class="form-control" 
-                              rows="4" placeholder="Enter each rule on a new line" required>{{#if attraction.safetyRules}}{{#each attraction.safetyRules}}{{this}}{{#unless @last}}
+            <!-- Step 4: Facilities & Services -->
+            <div class="form-step" data-step="4">
+                <div class="step-header">
+                    <div class="step-number">4</div>
+                    <div>
+                        <h2>Facilities & Services</h2>
+                        <p>What facilities and services are available?</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Facilities -->
+                    <div class="form-group full-width">
+                        <label for="attraction-facilities">Facilities</label>
+                        <input type="text" id="attraction-facilities" name="facilities" class="form-control"
+                               placeholder="e.g., Parking, Restrooms, Gift Shop, Restaurant, Wheelchair Access (comma separated)" 
+                               value="{{#if attraction.facilities}}{{attraction.facilities.[0]}}{{#each attraction.facilities.1}}, {{this}}{{/each}}{{/if}}" maxlength="1000">
+                        <small class="form-hint">Comma-separated list of facilities available</small>
+                    </div>
+
+                    <!-- Guided Tours -->
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="guided-tours" name="guidedToursAvailable" value="1"
+                                   {{#if attraction.guidedToursAvailable}}checked{{/if}}>
+                            <span class="checkbox-custom"></span>
+                            <span>Guided Tours Available</span>
+                        </label>
+                    </div>
+
+                    <!-- Tour Info -->
+                    <div class="form-group full-width">
+                        <label for="guided-tour-info">Guided Tour Information</label>
+                        <textarea id="guided-tour-info" name="guidedTourInfo" class="form-control"
+                                  rows="3" placeholder="e.g., Available in English and German, Duration: 2 hours, Price: NAD 200 per person">{{attraction.guidedTourInfo.description}}</textarea>
+                    </div>
+
+                    <!-- Services & Amenities -->
+                    <div class="form-group full-width">
+                        <div class="section-header">
+                            <label>Services & Amenities</label>
+                            <button type="button" class="btn-add" id="addServiceBtn">
+                                <i class="fas fa-plus"></i> Add Service
+                            </button>
+                        </div>
+                        <div id="services-section" class="dynamic-items-container">
+                            {{#each attraction.servicesAmenities}}
+                            <div class="dynamic-item" data-service-index="{{@index}}">
+                                <input type="hidden" name="services[{{@index}}][id]" value="{{this.id}}">
+                                <div class="dynamic-item-header">
+                                    <span class="dynamic-item-number">Service #{{add @index 1}}</span>
+                                    <button type="button" class="btn-remove-item" data-index="{{@index}}"
+                                            {{#if (eq (length ../attraction.servicesAmenities) 1)}}style="display: none;"{{/if}}>
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Service/Amenity Name</label>
+                                        <input type="text" name="services[{{@index}}][name]" class="form-control"
+                                               placeholder="e.g., Parking, Restrooms" value="{{this.name}}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" name="services[{{@index}}][description]" class="form-control"
+                                               placeholder="e.g., Ample parking available" value="{{this.description}}">
+                                    </div>
+                                </div>
+                            </div>
+                            {{/each}}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="3">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="5">
+                        Next: Policies & Information <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 5: Policies & Information -->
+            <div class="form-step" data-step="5">
+                <div class="step-header">
+                    <div class="step-number">5</div>
+                    <div>
+                        <h2>Policies & Information</h2>
+                        <p>Set policies and additional information</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Tags -->
+                    <div class="form-group full-width">
+                        <label for="attraction-tags">Tags</label>
+                        <div class="tags-input-wrapper">
+                            <div class="tags-container" id="tagsContainer">
+                                {{#each attraction.tags}}
+                                <div class="tag-item">
+                                    <span>{{this}}</span>
+                                    <button type="button" class="remove-tag" data-tag="{{this}}">&times;</button>
+                                </div>
+                                {{/each}}
+                            </div>
+                            <input type="text" id="tagsInput" class="form-control" placeholder="Type a tag and press Enter">
+                        </div>
+                        <input type="hidden" id="attraction-tags-hidden" name="tags" value="{{json attraction.tags}}">
+                        <small class="form-hint">e.g., unesco_heritage, kid_friendly, wheelchair_accessible</small>
+                    </div>
+
+                    <!-- Special Designations -->
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="unesco-site" name="unescoSite" value="1"
+                                   {{#if attraction.unescoSite}}checked{{/if}}>
+                            <span class="checkbox-custom"></span>
+                            <span>UNESCO World Heritage Site</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="national-monument" name="nationalMonument" value="1"
+                                   {{#if attraction.nationalMonument}}checked{{/if}}>
+                            <span class="checkbox-custom"></span>
+                            <span>National Monument</span>
+                        </label>
+                    </div>
+
+                    <!-- Requirements & Rules -->
+                    <div class="form-group full-width">
+                        <label for="attraction-requirements">Entrance Requirements</label>
+                        <textarea id="attraction-requirements" name="entranceRequirements" class="form-control"
+                                  rows="3" placeholder="e.g., Passport required, Advance booking required, Age restrictions">{{attraction.entranceRequirements}}</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="attraction-photography">Photography Rules</label>
+                        <textarea id="attraction-photography" name="photographyRules" class="form-control"
+                                  rows="3" placeholder="e.g., Photography allowed, Drone restrictions, Commercial photography permits required">{{attraction.photographyRules}}</textarea>
+                    </div>
+
+                    <!-- Accessibility Information -->
+                    <div class="form-group full-width">
+                        <label for="attraction-accessibility">Accessibility Information</label>
+                        <textarea id="attraction-accessibility" name="accessibilityInfo" class="form-control"
+                                  rows="2" placeholder="e.g., Wheelchair accessible paths, Hearing assistance available">{{attraction.accessibilityInfo}}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-parking">Parking Information</label>
+                        <textarea id="attraction-parking" name="parkingInfo" class="form-control"
+                                  rows="2" placeholder="e.g., Free parking available, Limited spaces, Valet service">{{attraction.parkingInfo}}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attraction-public-transport">Public Transport Information</label>
+                        <textarea id="attraction-public-transport" name="publicTransportInfo" class="form-control"
+                                  rows="2" placeholder="e.g., Bus routes 12 and 15 stop nearby, Taxi rank 200m away">{{attraction.publicTransportInfo}}</textarea>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="4">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="6">
+                        Next: Safety & Guidelines <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 6: Safety & Guidelines -->
+            <div class="form-step" data-step="6">
+                <div class="step-header">
+                    <div class="step-number">6</div>
+                    <div>
+                        <h2>Safety & Guidelines</h2>
+                        <p>Set safety rules and guidelines for visitors</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Safety Rules -->
+                    <div class="form-group full-width">
+                        <label for="attraction-safety-rules">Safety Rules</label>
+                        <textarea id="attraction-safety-rules" name="safetyRules" class="form-control"
+                                  rows="4" placeholder="Enter each safety rule on a new line">{{#if attraction.safetyRules}}{{#each attraction.safetyRules}}{{this}}{{#unless @last}}
 {{/unless}}{{/each}}{{/if}}</textarea>
-                    <small class="form-help">List important safety rules (one per line)</small>
+                        <small class="form-hint">List important safety rules (one per line)</small>
+                    </div>
+
+                    <!-- Health & Security Measures -->
+                    <div class="form-group full-width">
+                        <label for="attraction-health-security">Health & Security Measures</label>
+                        <textarea id="attraction-health-security" name="healthSecurity" class="form-control"
+                                  rows="3" placeholder="e.g., Carry sufficient water and sun protection. Stay on designated paths.">{{attraction.healthSecurity}}</textarea>
+                        <small class="form-hint">Describe health and security measures in place</small>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="attraction-health-security">Health & Security Measures</label>
-                    <textarea id="attraction-health-security" name="healthSecurity" class="form-control" 
-                              rows="3" placeholder="e.g., Carry sufficient water and sun protection. Stay on designated paths to protect the fragile ecosystem.">{{attraction.healthSecurity}}</textarea>
-                    <small class="form-help">Describe safety measures and security information</small>
-                </div>
-            </div>
-
-            <!-- Images Upload Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Attraction Images</h3>
-                <p class="section-help">Manage existing images or upload new ones</p>
-                
-                <div class="image-upload-section">
-                    <div class="image-upload-area" id="image-upload-area">
-                        <div class="upload-placeholder">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <p>Drag & drop images here or click to browse</p>
-                            <p class="upload-hint">Supports JPG, PNG, GIF (Max 5MB each, recommended 1:1 aspect ratio)</p>
-                        </div>
-                        <input type="file" id="attraction-images" name="images" class="file-input" 
-                               multiple accept="image/*" style="display: none;">
-                    </div>
-                    
-                    <div class="uploaded-images-preview" id="uploaded-images-preview">
-                        {{#each attraction.photos}}
-                        <div class="uploaded-image-item" data-photo-index="{{@index}}" data-file-type="existing">
-                            {{#if this.isPrimary}}
-                            <span class="primary-badge">Primary</span>
-                            {{/if}}
-                            <img src="{{this.photoUrl}}" alt="Existing Image" class="image-preview">
-                            <div class="image-info">
-                                <span class="image-name">Image {{add @index 1}}</span>
-                                <span class="image-date">{{formatDate this.uploadedAt}}</span>
-                            </div>
-                            <div class="image-actions">
-                                {{#unless this.isPrimary}}
-                                <button type="button" class="btn-secondary btn-sm set-primary" 
-                                        data-type="existing" data-index="{{@index}}">Set as Primary</button>
-                                {{/unless}}
-                                <button type="button" class="btn-danger btn-sm remove-image" 
-                                        data-type="existing" data-index="{{@index}}">Remove</button>
-                            </div>
-                        </div>
-                        {{/each}}
-                    </div>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="5">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="7">
+                        Next: Images & Media <i class="fas fa-arrow-right"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Services & Amenities Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Services & Amenities</h3>
-                <p class="section-help">Update or add services and amenities available at the attraction</p>
-                
-                <div id="services-section">
-                    {{#each attraction.servicesAmenities}}
-                    <div class="service-item" data-service-index="{{@index}}">
-                        <input type="hidden" name="services[{{@index}}][id]" value="{{this.id}}">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Service/Amenity Name</label>
-                                <input type="text" name="services[{{@index}}][name]" class="form-control" 
-                                       placeholder="e.g., Parking, Restrooms" value="{{this.name}}">
-                            </div>
-                            <div class="form-group">
-                                <label>Description</label>
-                                <input type="text" name="services[{{@index}}][description]" class="form-control" 
-                                       placeholder="e.g., Ample parking available" value="{{this.description}}">
-                            </div>
-                            <button type="button" class="btn-danger btn-sm remove-service" 
-                                    {{#if (eq (length ../attraction.servicesAmenities) 1)}}style="display: none;"{{/if}}>
-                                Remove
-                            </button>
-                        </div>
+            <!-- Step 7: Images & Media -->
+            <div class="form-step" data-step="7">
+                <div class="step-header">
+                    <div class="step-number">7</div>
+                    <div>
+                        <h2>Images & Media</h2>
+                        <p>Manage existing images or upload new ones</p>
                     </div>
-                    {{/each}}
-                    {{#unless attraction.servicesAmenities}}
-                    <div class="service-item" data-service-index="0">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Service/Amenity Name</label>
-                                <input type="text" name="services[0][name]" class="form-control" 
-                                       placeholder="e.g., Parking, Restrooms">
-                            </div>
-                            <div class="form-group">
-                                <label>Description</label>
-                                <input type="text" name="services[0][description]" class="form-control" 
-                                       placeholder="e.g., Ample parking available">
-                            </div>
-                            <button type="button" class="btn-danger btn-sm remove-service" style="display: none;">
-                                Remove
-                            </button>
-                        </div>
-                    </div>
-                    {{/unless}}
                 </div>
-                
-                <button type="button" class="btn-secondary btn-sm" id="add-service-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Add Service/Amenity
-                </button>
+
+                <div class="form-grid">
+                    <!-- Image Upload -->
+                    <div class="form-group full-width">
+                        <label for="attraction-images">Attraction Images *</label>
+                        <div class="image-upload-container">
+                            <div class="upload-zone" id="image-upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Drag & drop images here or click to browse</p>
+                                <small>Maximum 10 images, up to 5MB each (JPG, PNG, WebP)</small>
+                                <input type="file" id="attraction-images" name="images" class="file-input"
+                                       multiple accept="image/*" style="display: none;">
+                            </div>
+                            <div class="image-preview-container" id="uploaded-images-preview">
+                                {{#each attraction.images}}
+                                <div class="image-preview-item" data-index="{{@index}}" data-file-type="existing">
+                                    {{#if this.is_primary}}
+                                    <span class="primary-badge"><i class="fas fa-star"></i> Primary</span>
+                                    {{/if}}
+                                    <img src="{{this.url}}" alt="Preview {{add @index 1}}" class="image-preview">
+                                    <div class="image-overlay">
+                                        <input type="text" class="caption-input" data-index="{{@index}}"
+                                               placeholder="Add caption (optional)" value="{{this.caption}}">
+                                    </div>
+                                    <button type="button" class="remove-image" data-type="existing" data-index="{{@index}}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    {{#unless this.is_primary}}
+                                    <button type="button" class="set-primary" data-type="existing" data-index="{{@index}}">
+                                        Set as Primary
+                                    </button>
+                                    {{/unless}}
+                                </div>
+                                {{/each}}
+                            </div>
+                        </div>
+                        <small class="form-hint">First image will be the primary image. You can reorder by dragging.</small>
+                    </div>
+                </div>
+
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="6">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" data-next="8">
+                        Next: Contact & Social <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- Organizer Information Section -->
-            <div class="form-section">
-                <h3 class="form-section-title">Manager/Organization Information</h3>
-                
-                <div class="form-row">
+            <!-- Step 8: Contact & Social -->
+            <div class="form-step" data-step="8">
+                <div class="step-header">
+                    <div class="step-number">8</div>
+                    <div>
+                        <h2>Contact & Social</h2>
+                        <p>Provide contact information and social media links</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Contact Information -->
+                    <div class="form-group full-width">
+                        <label>Contact Information</label>
+                    </div>
+
                     <div class="form-group">
-                        <label for="company-name">Organization Name *</label>
-                        <input type="text" id="company-name" name="companyName" class="form-control" 
-                               placeholder="e.g., Namib Desert Park" value="{{attraction.company.companyName}}" required>
+                        <label for="contact-email">Email</label>
+                        <input type="email" id="contact-email" name="contactEmail" class="form-control"
+                               placeholder="e.g., info@attraction.com" value="{{attraction.contactInfo.email}}" maxlength="255">
                     </div>
                     <div class="form-group">
-                        <label for="company-website">Website</label>
-                        <input type="url" id="company-website" name="website" class="form-control" 
-                               placeholder="e.g., www.namibdesertpark.com.na" value="{{attraction.company.website}}">
+                        <label for="contact-phone">Phone</label>
+                        <input type="tel" id="contact-phone" name="contactPhone" class="form-control"
+                               placeholder="e.g., +264 61 234 5678" value="{{attraction.contactInfo.phone}}" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-website">Website</label>
+                        <input type="url" id="contact-website" name="contactWebsite" class="form-control"
+                               placeholder="e.g., https://www.attraction.com" value="{{attraction.contactInfo.website}}" maxlength="500">
+                    </div>
+
+                    <!-- Social Media -->
+                    <div class="form-group full-width">
+                        <label>Social Media</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="social-facebook">Facebook</label>
+                        <input type="url" id="social-facebook" name="socialFacebook" class="form-control"
+                               placeholder="https://facebook.com/yourattraction" value="{{attraction.socialMedia.facebook}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-instagram">Instagram</label>
+                        <input type="url" id="social-instagram" name="socialInstagram" class="form-control"
+                               placeholder="https://instagram.com/yourattraction" value="{{attraction.socialMedia.instagram}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-twitter">Twitter/X</label>
+                        <input type="url" id="social-twitter" name="socialTwitter" class="form-control"
+                               placeholder="https://twitter.com/yourattraction" value="{{attraction.socialMedia.twitter}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="social-linkedin">LinkedIn</label>
+                        <input type="url" id="social-linkedin" name="socialLinkedin" class="form-control"
+                               placeholder="https://linkedin.com/yourattraction" value="{{attraction.socialMedia.linkedin}}">
+                    </div>
+
+                    <!-- Manager/Organization Information -->
+                    <div class="form-group full-width">
+                        <label>Manager/Organization Information</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="company-name" class="required">Organization Name</label>
+                        <input type="text" id="company-name" name="companyName" class="form-control"
+                               placeholder="e.g., Namib Desert Park" value="{{attraction.company.companyName}}" required maxlength="255">
+                        <div class="error-message" id="companyNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-website">Organization Website</label>
+                        <input type="url" id="company-website" name="companyWebsite" class="form-control"
+                               placeholder="e.g., www.namibdesertpark.com.na" value="{{attraction.company.website}}" maxlength="500">
+                    </div>
+                    <div class="form-group">
+                        <label for="company-contact-email" class="required">Organization Contact Email</label>
+                        <input type="email" id="company-contact-email" name="companyContactEmail" class="form-control"
+                               placeholder="e.g., info@namibdesertpark.com.na" value="{{attraction.company.contactEmail}}" required maxlength="255">
+                        <div class="error-message" id="companyContactEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="company-contact-phone" class="required">Organization Contact Phone</label>
+                        <input type="tel" id="company-contact-phone" name="companyContactPhone" class="form-control"
+                               placeholder="e.g., +264 61 234 5678" value="{{attraction.company.contactPhone}}" required maxlength="50">
+                        <div class="error-message" id="companyContactPhoneError"></div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="company-description">Organization Description</label>
+                        <textarea id="company-description" name="companyDescription" class="form-control"
+                                  rows="3" placeholder="Brief description of the managing organization">{{attraction.company.description}}</textarea>
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="company-email">Contact Email *</label>
-                        <input type="email" id="company-email" name="contactEmail" class="form-control" 
-                               placeholder="e.g., info@namibdesertpark.com.na" value="{{attraction.company.contactEmail}}" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="company-phone">Contact Phone *</label>
-                        <input type="tel" id="company-phone" name="contactPhone" class="form-control" 
-                               placeholder="e.g., +264 61 234 5678" value="{{attraction.company.contactPhone}}" required>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="company-description">Organization Description</label>
-                    <textarea id="company-description" name="companyDescription" class="form-control" 
-                              rows="3" placeholder="Brief description of the managing organization">{{attraction.company.description}}</textarea>
+                <div class="step-actions">
+                    <button type="button" class="btn btn-secondary" data-prev="7">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="fas fa-check"></i> Update Attraction
+                    </button>
+                    <button type="button" class="btn btn-danger" id="deleteAttractionBtn">
+                        <i class="fas fa-trash"></i> Delete Attraction
+                    </button>
                 </div>
             </div>
 
-            <!-- Form Actions -->
-            <div class="form-actions">
-                <button type="submit" class="btn-primary" id="submit-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="9 11 12 14 22 4"></polyline>
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                    </svg>
-                    Update Attraction
-                </button>
-                <button type="button" class="btn-secondary" onclick="window.location.href='/attractions/{{attraction.id}}'">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    Cancel
-                </button>
-                <button type="button" class="btn-danger" id="delete-attraction-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 6h18"></path>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                    Delete Attraction
-                </button>
-            </div>
         </form>
     </div>
-</section>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Updating your attraction...</p>
+    </div>
+</div>
